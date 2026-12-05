@@ -7,6 +7,7 @@ import { resetProfile, setGeminiKey, updateSettings, useAppState } from "../stor
 import { colors, ui } from "../ui";
 import { ModelScreen } from "./ModelScreen";
 import { TestScreen } from "./TestScreen";
+import { DecisionTestScreen } from "./DecisionTestScreen";
 
 const PROVIDERS: { id: LLMProviderId; label: string; note: string }[] = [
   { id: "local", label: "Telefon (lokalny model)", note: "Bielik w telefonie, działa bez internetu." },
@@ -14,7 +15,7 @@ const PROVIDERS: { id: LLMProviderId; label: string; note: string }[] = [
   { id: "gemini", label: "Gemini (awaryjnie)", note: "Chmura, tylko dane syntetyczne. Wymaga klucza API." },
 ];
 
-type Sub = "main" | "model" | "test";
+type Sub = "main" | "model" | "test" | "decision";
 
 /** Ustawienia (dla opiekuna / dewelopera): provider, model, TTS, narzędzia testowe. */
 export function SettingsScreen() {
@@ -31,7 +32,7 @@ export function SettingsScreen() {
         <View style={{ padding: 16, paddingBottom: 0 }}>
           <Button title="← Ustawienia" secondary onPress={() => setSub("main")} />
         </View>
-        {sub === "model" ? <ModelScreen /> : <TestScreen />}
+        {sub === "model" ? <ModelScreen /> : sub === "test" ? <TestScreen /> : <DecisionTestScreen />}
       </View>
     );
   }
@@ -62,6 +63,7 @@ export function SettingsScreen() {
       <View style={ui.row}>
         <Button title="Model w telefonie" secondary onPress={() => setSub("model")} />
         <Button title="Test LLM" secondary onPress={() => setSub("test")} />
+        <Button title="Model decyzyjny (test)" secondary onPress={() => setSub("decision")} />
       </View>
 
       <Text style={ui.h2}>Ollama (komputer w domu)</Text>
