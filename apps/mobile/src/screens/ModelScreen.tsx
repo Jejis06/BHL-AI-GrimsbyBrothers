@@ -5,6 +5,7 @@ import { MODELS, type ModelSpec } from "../llm/models";
 import { deleteModel, downloadModel, getSelectedModel, isDownloaded, setSelectedModel } from "../llm/modelStore";
 import { startLlm, unloadLlm, useLlmStatus } from "../llm/llmService";
 import { colors, mb, ui } from "../ui";
+import { InterpreterSection } from "./InterpreterSection";
 
 /** Pobieranie modelu przy pierwszym uruchomieniu + wybór i ładowanie. */
 export function ModelScreen() {
@@ -95,6 +96,7 @@ export function ModelScreen() {
         );
       })}
       <Text style={ui.muted}>Model zostaje w katalogu dokumentów aplikacji. Po pobraniu wszystko działa offline.</Text>
+      <InterpreterSection />
     </ScrollView>
   );
 }

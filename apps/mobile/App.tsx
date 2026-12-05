@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { startLlm } from "./src/llm/llmService";
+import { startEmbedding } from "./src/llm/embeddingProvider";
 import { initStore, useAppState } from "./src/store/appStore";
 import { stopSpeaking } from "./src/tts";
 import { HomeScreen } from "./src/screens/HomeScreen";
@@ -37,6 +38,8 @@ export default function App() {
   useEffect(() => {
     // Model ładowany do pamięci od razu po starcie aplikacji (SPEC §6: LLM nie działa w tle).
     void startLlm();
+    // Tłumacz (embedding) — mały model, ładowany od razu; bez niego core użyje słów kluczowych.
+    void startEmbedding();
     void initStore();
     void initOutbox();
     startEscalationTicker();

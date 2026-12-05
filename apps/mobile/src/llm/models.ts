@@ -20,6 +20,10 @@ export interface ModelSpec {
   /** false = nie uruchamiać na CPU (symulator) — patrz uwaga wyżej. */
   cpuSafe: boolean;
   note: string;
+  /** "embedding" = model do Tłumacza (wektory zdań), osobny kontekst llama.rn. Domyślnie "chat". */
+  kind?: "chat" | "embedding";
+  /** Pooling dla modeli embeddingowych (E5 = średnia z tokenów). */
+  pooling?: "mean" | "cls";
 }
 
 const hf = (repo: string, file: string) => `https://huggingface.co/${repo}/resolve/main/${file}`;
@@ -61,6 +65,33 @@ export const MODELS: ModelSpec[] = [
 ];
 
 export const DEFAULT_MODEL_ID = "bielik-1.5b-q8";
+
+/**
+ * Modele embeddingowe dla Tłumacza (core: EmbeddingIntentClassifier, ADR 0003).
+ * Docelowo polski mmlw-e5-small w GGUF (Osoba B konwertuje); do tego czasu wielojęzyczny e5-small.
+ * Prefiks "query: " dodaje klasyfikator z core.
+ */
+export const EMBEDDING_MODELS: ModelSpec[] = [
+  {
+    id: "e5-small-q8",
+    label: "multilingual-e5-small · Q8_0",
+    repo: "TwinSunsLLC/multilingual-e5-small-gguf",
+    fileName: "multilingual-e5-small-q8_0.gguf",
+    url: hf("TwinSunsLLC/multilingual-e5-small-gguf", "multilingual-e5-small-q8_0.gguf"),
+    sizeBytes: 132_439_008,
+    quant: "Q8_0",
+    cpuSafe: true,
+    note: "Tłumacz: rozumie wypowiedź w stresie (k-NN na przykładach z core). Działa offline, ~130 MB.",
+    kind: "embedding",
+    pooling: "mean",
+  },
+];
+
+export const DEFAULT_EMBEDDING_MODEL_ID = "e5-small-q8";
+
+export function getEmbeddingModel(id?: string | null): ModelSpec {
+  return EMBEDDING_MODELS.find((m) => m.id === id) ?? EMBEDDING_MODELS[0]!;
+}
 
 export function getModel(id: string | null | undefined): ModelSpec {
   return MODELS.find((m) => m.id === id) ?? (MODELS.find((m) => m.id === DEFAULT_MODEL_ID) as ModelSpec);
