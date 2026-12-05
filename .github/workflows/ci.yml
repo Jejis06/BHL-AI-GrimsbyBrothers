@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # bez skryptów instalacyjnych: natywne artefakty llama.rn nie są potrzebne do typecheck/testów
+      - run: npm ci --ignore-scripts
+      - name: Typecheck (core, agent, panel, mobile)
+        run: npm run typecheck
+      - name: Testy core (vitest)
+        run: npm test
+      - name: Build panelu
+        run: npm run build -w @kotwica/panel
+      - name: Smoke ACP (agent po stdio, model testowy)
+        run: npm run acp:smoke -w @kotwica/agent
