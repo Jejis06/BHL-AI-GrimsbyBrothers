@@ -12,8 +12,7 @@
  *   KOTWICA_PROFILE   ścieżka do profilu JSON (domyślnie data/profiles/jan-kowalski.json)
  *   KOTWICA_LOG       ścieżka do dziennika JSONL (domyślnie data/logs/<profil>.events.jsonl)
  *   KOTWICA_NOW       nadpisanie „teraz” (ISO z offsetem) — do testów/demo
- *
- * TODO(B4): sync server: GET/PUT /profile, POST/GET /events, POST /tasks, parowanie QR + token.
+ *   --serve: KOTWICA_PORT (8787), KOTWICA_TOKEN (losowy, zapisany w data/state/token.txt), KOTWICA_STATE_DIR (data/state)
  *
  * UWAGA: w trybie ACP stdout jest kanałem protokołu — logi wyłącznie na stderr.
  */
@@ -22,9 +21,11 @@ import { APP_NAME, parseProviderId } from "@kotwica/core";
 import { log, serveAcpStdio, type AbortableProvider } from "./acp";
 import { createDemoMockProvider } from "./llm/demoMock";
 import { ollamaFromEnv } from "./llm/OllamaProvider";
+import { startSyncServer } from "./serve";
 import { ProfileStore } from "./store";
 
 
+const DEFAULT_STATE_DIR = fileURLToPath(new URL("../../../data/state/", import.meta.url));
 const DEFAULT_PROFILE = fileURLToPath(new URL("../../../data/profiles/jan-kowalski.json", import.meta.url));
 
 // Nic poza protokołem nie może trafić na stdout.
@@ -38,7 +39,12 @@ async function main() {
   const profile = await store.load(); // walidacja na starcie
 
   if (serve) {
-    console.error(`[${APP_NAME} agent] TODO(B4): sync server jeszcze niezaimplementowany.`);
+    await startSyncServer({
+      seedProfilePath: profilePath,
+      stateDir: process.env.KOTWICA_STATE_DIR ?? DEFAULT_STATE_DIR,
+      port: Number(process.env.KOTWICA_PORT ?? 8787),
+      ...(process.env.KOTWICA_TOKEN ? { token: process.env.KOTWICA_TOKEN } : {}),
+    });
     return;
   }
 

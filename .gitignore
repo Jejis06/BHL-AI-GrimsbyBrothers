@@ -30,3 +30,4 @@ coverage/
 
 # dziennik zdarzeń agenta (czarna skrzynka, lokalnie)
 data/logs/
+data/state/
