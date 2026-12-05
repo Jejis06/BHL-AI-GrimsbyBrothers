@@ -10,6 +10,11 @@ import { SettingsScreen } from "./src/screens/SettingsScreen";
 import { pc } from "./src/patient/style";
 import { AlarmPanel, useAlarmActive } from "./src/decision/AlarmPanel";
 import { initEscalation, startEscalationTicker } from "./src/decision/escalationService";
+import { AppState } from "react-native";
+import { MorningCheckIn } from "./src/monitoring/MorningCheckIn";
+import { initMonitoringStore, setMonitoring, useMonitoring } from "./src/monitoring/locationStore";
+import { evaluateNow, resumeMonitoring } from "./src/monitoring/monitoringService";
+import { KIND_CHECKIN, onNotificationTap } from "./src/monitoring/notifications";
 
 type Tab = "home" | "chat" | "settings";
 
@@ -23,13 +28,29 @@ export default function App() {
   const { ready } = useAppState();
   const [tab, setTab] = useState<Tab>("home");
   const alarm = useAlarmActive();
+  const { checkInOpen } = useMonitoring();
 
   useEffect(() => {
+    // Model ładowany do pamięci od razu po starcie aplikacji (SPEC §6: LLM nie działa w tle).
+    void startLlm();
     void initStore();
     void initEscalation();
     startEscalationTicker();
-    // Model ładowany do pamięci od razu po starcie aplikacji (SPEC §6: LLM nie działa w tle).
-    void startLlm();
+    void initMonitoringStore().then(resumeMonitoring).then(() => evaluateNow());
+    // dotknięcie powiadomienia: alarm → ekran Start (panel alarmu), check-in → ekran porannego planu
+    const offTap = onNotificationTap((kind) => {
+      setTab("home");
+      if (kind === KIND_CHECKIN) setMonitoring({ checkInOpen: true });
+    });
+    // powrót na pierwszy plan i co minutę: wyzwalacze zależne od czasu (T1, T3, T5)
+    const sub = AppState.addEventListener("change", (s) => s === "active" && void evaluateNow());
+    const g = globalThis as unknown as { __kotwicaMinute?: ReturnType<typeof setInterval> };
+    if (g.__kotwicaMinute) clearInterval(g.__kotwicaMinute);
+    g.__kotwicaMinute = setInterval(() => AppState.currentState === "active" && void evaluateNow(), 60_000);
+    return () => {
+      offTap();
+      sub.remove();
+    };
   }, []);
 
   const go = (t: Tab) => {
@@ -46,9 +67,10 @@ export default function App() {
           <>
             {/* Alarm drabiny zastępuje ekrany pacjenta; Ustawienia (opiekun) zostają dostępne. */}
             {alarm && tab !== "settings" && <AlarmPanel />}
-            {!alarm && tab === "home" && <HomeScreen onOpenChat={() => go("chat")} />}
+            {!alarm && checkInOpen && tab !== "settings" && <MorningCheckIn />}
+            {!alarm && !checkInOpen && tab === "home" && <HomeScreen onOpenChat={() => go("chat")} />}
             {/* Rozmowa zostaje zamontowana: historia i oczekujące potwierdzenia nie znikają przy zmianie zakładki. */}
-            <View style={{ flex: 1, display: tab === "chat" && !alarm ? "flex" : "none" }}>
+            <View style={{ flex: 1, display: tab === "chat" && !alarm && !checkInOpen ? "flex" : "none" }}>
               <ChatScreen />
             </View>
             {tab === "settings" && <SettingsScreen />}

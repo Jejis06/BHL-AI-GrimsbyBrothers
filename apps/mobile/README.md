@@ -45,3 +45,12 @@ Ograniczenia darmowego konta: profil ważny **7 dni** (potem ponowny Run z Xcode
 ## RAM
 
 `Model` pokazuje rozmiar modelu i RAM urządzenia. Rzeczywiste zużycie pamięci procesu: Xcode → Debug Navigator (⌘7) → Memory podczas działania aplikacji.
+
+## Monitoring, powiadomienia, poranny check-in (A3)
+
+- **Ustawienia → Monitoring i symulacja → „Włącz monitoring”**: zgoda na lokalizację (także w tle) i powiadomienia, geofence dla domu, celu i znanych miejsc (iOS: maks. 20), codzienne powiadomienie check-inu o `preferences.morningCheckInTime`.
+- Każda próbka lokalizacji trafia do `evaluateTriggers` z core (T1–T5), potem do drabiny (`processEscalation`). **W tle bez LLM** (sama baza), a gdy aplikacji nie ma na ekranie, wysyłane jest lokalne powiadomienie „Czy pamięta Pan, dokąd Pan idzie?”. Dotknięcie otwiera ekran alarmu.
+- Android: usługa pierwszoplanowa ze stałym powiadomieniem „Teraz: <zadanie>” (expo-location `foregroundService`). Na Androidzie niesprawdzone.
+- Powiadomienia są wyłącznie lokalne (`enableRemoteNotifications: false`), więc działają z darmowym Apple ID i offline.
+- **DEV:** symulowana lokalizacja (punkt z profilu albo „nieznane miejsce”) i trasy demo z `data/gpx/` odtwarzane 30× szybciej. Zegar aplikacji idzie wtedy według czasu z GPX, żeby T2/T4 zadziałały jak w scenariuszu. Po zmianie plików GPX: `node apps/mobile/scripts/gen-routes.mjs`.
+- Symulator: `xcrun simctl privacy booted grant location-always com.grimsbybrothers.kotwica`, `xcrun simctl location booted set 52.19795,21.01215` (dom).

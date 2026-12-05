@@ -25,6 +25,8 @@ import { appendEvents, getAppState, readJson, writeJson } from "../store/appStor
 import { getActiveProvider, getLlmState } from "../llm/llmService";
 import { executeAction } from "../patient/actions";
 import { say } from "../tts";
+import { nowIso } from "../clock";
+import { getLastLocation } from "../monitoring/locationStore";
 import { isContentless, isEcho } from "../llm/quality";
 
 /**
@@ -122,7 +124,7 @@ function decisionProvider(): LLMProvider | null {
 function agentContext(now: string): AgentContext {
   return {
     now,
-    location: null, // TODO(A3): lokalizacja z expo-location
+    location: getLastLocation(),
     activeTaskId: ui.state.taskId ?? null,
     detour: ui.detour,
     network: ui.state.network ?? "online",
@@ -222,7 +224,7 @@ function speakEffects(effects: readonly EscalationEffect[]): void {
   const texts = effects.flatMap((e) => (e.type === "ask" || e.type === "speak" ? [e.text] : []));
   if (!texts.length) return;
   say(texts.join(" "));
-  appendEvents([createEvent("prompt_shown", { text: texts.join(" "), level: ui.state.level, channel: "mobile" })]);
+  appendEvents([createEvent("prompt_shown", { text: texts.join(" "), level: ui.state.level, channel: "mobile" }, { now: nowIso() })]);
 }
 
 /** Zdjęcie potwierdzenia z kolejki (po TAK/NIE w dialogu). */
@@ -233,7 +235,7 @@ export function shiftConfirmation(): void {
 
 // ---------- pomocnicze wejścia ----------
 
-export const nowIso = () => toLocalIso(new Date());
+export { nowIso };
 
 export function answer(text: string, cls: PatientAnswerClass) {
   return processEscalation({ type: "answer", answer: cls, now: nowIso() }, { answerText: text });
@@ -254,4 +256,10 @@ export function startEscalationTicker(): void {
       void processEscalation({ type: "tick", now: nowIso() });
     }
   }, 30_000);
+}
+
+/** Objazd zaakceptowany poza drabiną (np. poranny plan): przestawia cel monitoringu (SPEC §4 add_detour). */
+export function setDetour(detour: Detour | null): void {
+  set({ detour });
+  persist();
 }

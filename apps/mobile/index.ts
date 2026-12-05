@@ -1,5 +1,7 @@
 import { registerRootComponent } from 'expo';
 
+// Zadania w tle (lokalizacja, geofence) muszą być zdefiniowane przed startem aplikacji.
+import './src/monitoring/monitoringService';
 import App from './App';
 
 // registerRootComponent calls AppRegistry.registerComponent('main', () => App);
