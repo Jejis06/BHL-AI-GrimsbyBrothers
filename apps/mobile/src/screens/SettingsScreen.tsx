@@ -9,6 +9,7 @@ import { ModelScreen } from "./ModelScreen";
 import { TestScreen } from "./TestScreen";
 import { DecisionTestScreen } from "./DecisionTestScreen";
 import { MonitoringScreen } from "./MonitoringScreen";
+import { SyncSection } from "../sync/SyncSection";
 
 const PROVIDERS: { id: LLMProviderId; label: string; note: string }[] = [
   { id: "local", label: "Telefon (lokalny model)", note: "Bielik w telefonie, działa bez internetu." },
@@ -75,6 +76,8 @@ export function SettingsScreen() {
         disabled={url === settings.ollamaUrl && model === settings.ollamaModel}
         onPress={() => updateSettings({ ollamaUrl: url.trim(), ollamaModel: model.trim() })}
       />
+
+      <SyncSection />
 
       <Text style={ui.h2}>Mowa</Text>
       <View style={ui.row}>
