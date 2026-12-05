@@ -1,51 +1,72 @@
 # Zbiory danych — Kotwica
 
-> Szkielet wg SPEC §11 (wymóg regulaminu: opis zbioru danych). Uzupełnia osoba B (B5).
-> Żadne dane nie dotyczą prawdziwych osób. Dane pacjenta nie opuszczają urządzeń.
+Opis wszystkich danych użytych w projekcie (wymóg regulaminu, SPEC §11).
+**Żadne dane nie dotyczą prawdziwych osób.** W działającym systemie dane pacjenta nie opuszczają urządzeń (telefon ↔ komputer opiekuna w sieci lokalnej).
 
-## 1. Syntetyczne profile pacjentów — `data/profiles/`
+| # | Zbiór | Gdzie | Pochodzenie | Licencja |
+|---|---|---|---|---|
+| 1 | Syntetyczny profil pacjenta | `data/profiles/` | napisany ręcznie (z pomocą LLM) na hackathon | dane fikcyjne, do swobodnego użytku w projekcie |
+| 2 | Współrzędne miejsc (Warszawa, Mokotów) | w profilu, `data/gpx/` | odczytane z mapy OpenStreetMap | ODbL 1.0, © OpenStreetMap contributors |
+| 3 | Wytyczne komunikacji z osobą z demencją | `data/guidelines/` | streszczenia własnymi słowami z publicznych poradników | tekst własny; źródła podane w każdym pliku |
+| 4 | Trasy GPX do symulacji | `data/gpx/` | wygenerowane skryptem z punktów kontrolnych | dane własne (współrzędne z OSM) |
+| 5 | Modele językowe | poza repozytorium | Hugging Face / biblioteka Ollama | patrz §5 |
 
-| | |
-|---|---|
-| Pochodzenie | Wygenerowane ręcznie / z pomocą LLM na potrzeby hackathonu |
-| Osoby i adresy | Fikcyjne (adresy na Mokotowie dobrane tak, by współrzędne były realistyczne) |
-| Format | JSON zgodny z `ProfileSchema` (`packages/core/src/schema/profile.ts`, zod) |
-| Walidacja | `npm test` (test `schema.test.ts` parsuje każdy profil) |
-| Pliki | `jan-kowalski.json` — Jan Kowalski, 78 lat, Mokotów; 3 kontakty, 7 miejsc, 3 nawyki, 3 zadania (6–7.12.2026) |
-| Licencja | TODO |
+## 1. Syntetyczny profil pacjenta — `data/profiles/jan-kowalski.json`
 
-TODO: opis pól, sposób generowania, ewentualne kolejne profile (np. inny ton, inne miasto).
+- **Osoba fikcyjna:** Jan Kowalski, ur. 1948, emerytowany inżynier, wczesne stadium choroby Alzheimera, nadciśnienie. Imiona, nazwiska, telefony (`+48 600 …`) i numery mieszkań są zmyślone.
+- **Zawartość:** tożsamość i forma zwracania się („Panie Janie”), 3 kontakty w kolejności dzwonienia (córka Anna, syn Piotr, koleżanka Ewa), 7 miejsc (dom, przychodnia z „zielonym szyldem”, apteka, bazarek, mieszkanie Ewy, kościół, park) z adresem, współrzędnymi, promieniem geofence i opisem rozpoznawczym, 3 stałe nawyki, 3 zadania na 6–7.12.2026, leki i alergie (tylko do karty ICE), preferencje i progi wyzwalaczy.
+- **Format:** JSON zgodny z `ProfileSchema` (zod, `packages/core/src/schema/profile.ts`). Schemat sprawdza m.in. unikalność id, istnienie miejsca `home` i poprawność odwołań `placeId`.
+- **Walidacja:** `npm test` — test `schema.test.ts` parsuje profil; testy narzędzi, wyzwalaczy i agenta działają na tym profilu.
+- **Jak powstał:** ręcznie, z pomocą LLM, pod scenariusze demo (SPEC §14). Adresy to istniejące ulice Mokotowa, ale numery i opisy budynków są przybliżone lub wymyślone.
+- **Zmiany w czasie działania:** agent ACP i sync server zapisują zmiany w kopii (`data/state/`, poza gitem) albo w pliku wskazanym przez `KOTWICA_PROFILE`. Każdy zapis podbija `version`.
 
 ## 2. OpenStreetMap (Warszawa)
 
-| | |
+- **Zastosowanie:** współrzędne miejsc w profilu (lat/lng, promienie geofence) i punkty kontrolne tras GPX.
+- **Jak pozyskano:** ręczny odczyt współrzędnych z mapy openstreetmap.org dla wybranych ulic Mokotowa (Odyńca, Racławicka, Puławska, Narbutta, park Dreszera). Nie pobieraliśmy ekstraktu bazy OSM.
+- **Licencja:** Open Database License (ODbL) 1.0 — https://www.openstreetmap.org/copyright. Atrybucja: „© OpenStreetMap contributors”.
+
+## 3. Wytyczne komunikacji — `data/guidelines/*.md`
+
+Pięć krótkich plików po polsku, napisanych **własnymi słowami** na podstawie publicznych poradników dla opiekunów. Każdy nagłówek sekcji to jednostka wyszukiwania i cytowania (`guidelines/<plik>#<sekcja>`). Sekcja „Źródła” na końcu pliku nie trafia do indeksu.
+
+| Plik | Temat |
 |---|---|
-| Zastosowanie | Współrzędne miejsc w profilach; opcjonalnie mapa offline (stretch) |
-| Źródło | https://www.openstreetmap.org |
-| Licencja | ODbL 1.0 — „© OpenStreetMap contributors” |
+| `komunikacja-podstawy.md` | krótkie zdania, jedna informacja naraz, tempo, pytania zamknięte, forma grzecznościowa |
+| `nie-testowac-pamieci.md` | bez „czy pamiętasz”, bez „przecież mówiłem”, nie zaprzeczać, uczucia ważniejsze niż fakty |
+| `uspokajanie.md` | zagubienie i lęk: spokój, znajome „kotwice”, jeden następny krok, kiedy prosić o pomoc |
+| `orientacja.md` | orientacja w czasie i miejscu, cel i powód wyjścia, opis miejsca zamiast adresu |
+| `godnosc-samodzielnosc.md` | szacunek, prawo do decyzji i zmiany planu, potwierdzanie zapisów |
 
-TODO: jak pobrano współrzędne, wersja/zakres ekstraktu, jeśli powstanie mapa offline.
+**Źródła** (dostęp 5.12.2026):
+- Alzheimer's Association — Communication: https://www.alz.org/help-support/caregiving/daily-care/communications
+- Alzheimer's Association — Wandering: https://www.alz.org/help-support/caregiving/stages-behaviors/wandering
+- NHS — Communicating with someone with dementia: https://www.nhs.uk/conditions/dementia/living-with-dementia/communication/
+- NHS — Living with dementia: https://www.nhs.uk/conditions/dementia/living-with-dementia/
+- Alzheimer's Society (UK) — Communicating and dementia: https://www.alzheimers.org.uk/about-dementia/symptoms-and-diagnosis/symptoms/communicating-and-dementia
+- Polskie Stowarzyszenie Pomocy Osobom z Chorobą Alzheimera: https://www.alzheimer-waw.pl/
 
-## 3. Wytyczne komunikacji z osobą z demencją — `data/guidelines/`
+**Użycie:** `packages/core/scripts/build-guidelines.mjs` wbudowuje pliki w `@kotwica/core` (`src/rag/guidelines.generated.ts`), żeby działały na telefonie bez systemu plików. Wyszukiwanie: BM25 z prostym stemmingiem dla polskiego (`packages/core/src/rag/bm25.ts`). Dwa najlepiej pasujące fragmenty trafiają do promptu systemowego, pozostałe są dostępne narzędziem `search_guidelines`.
 
-| | |
-|---|---|
-| Zastosowanie | RAG (`search_guidelines`), doklejane do system promptu |
-| Forma | Streszczenia własnymi słowami (markdown, sekcje = jednostki wyszukiwania) |
-| Źródła | TODO: linki (np. Alzheimer's Association, NHS, polskie stowarzyszenia alzheimerowskie) |
+## 4. Trasy GPX — `data/gpx/`
 
-TODO: lista plików, źródło każdej sekcji, data dostępu.
+Generowane skryptem `node data/gpx/make-gpx.mjs`: interpolacja między punktami kontrolnymi co ~35 m, jeden punkt co 30 s (tempo spaceru ~1,2 m/s). Używane w trybie DEV aplikacji (symulowana lokalizacja) i w teście `packages/core/test/gpx-scenarios.test.ts`, który odtwarza trasy przez wyzwalacze.
 
-## 4. Trasy GPX do symulacji — `data/gpx/`
+| Plik | Scenariusz (SPEC §14) | Kontekst | Oczekiwane |
+|---|---|---|---|
+| `t2-zla-strona.gpx` | 7.12, 8:35. Wyjście do przychodni, po kilku minutach skręt na południe | aktywne zadanie `t2` (dr Nowak) | T2 oddalanie się → L1 pytanie → „Nie” → L2 przypomnienie z opisem przychodni |
+| `objazd-do-ewy.gpx` | 7.12, 8:35. Zamiast do przychodni — do Ewy na Narbutta | `t2` + odpowiedź „Idę najpierw do Ewy” | `changed_plan` → `add_detour(ewa-home)`, T2 milknie |
+| `noc.gpx` | 6.12, 23:30. Wyjście z domu na wschód | brak zadania, tryb samolotowy | T4 noc → brak reakcji → L2 → L3 → bez sieci L4 karta ICE |
 
-| | |
-|---|---|
-| Zastosowanie | Scenariusze demo (SPEC §14) w symulatorze iOS |
-| Pochodzenie | TODO: narysowane ręcznie / wygenerowane na podstawie OSM |
+## 5. Modele językowe
 
-TODO: lista scenariuszy (np. `t2-zla-strona.gpx`, `objazd-do-ewy.gpx`, `noc.gpx`) i oczekiwane wyzwalacze.
+Modele nie są zbiorem danych projektu, ale opisujemy je dla przejrzystości. Pliki `*.gguf` są w `.gitignore` i nie trafiają do repozytorium.
 
-## 5. Modele językowe (nie są zbiorem danych, ale dla przejrzystości)
+| Model | Gdzie | Źródło | Licencja |
+|---|---|---|---|
+| Bielik-4.5B-v3.0-Instruct (Q8_0) | Mac, Ollama (ACP, testy promptów) | `ollama pull SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0`; karta: https://huggingface.co/speakleash/Bielik-4.5B-v3.0-Instruct | Apache 2.0 — sprawdź kartę modelu |
+| Bielik-1.5B / 4.5B-v3.0-Instruct GGUF | telefon (llama.rn) | https://huggingface.co/speakleash | Apache 2.0 — sprawdź kartę modelu |
+| Qwen3-4B (plan B) | opcjonalnie, Ollama | `ollama pull qwen3:4b` | Apache 2.0 |
+| Gemini API (awaryjnie) | chmura | Google AI Studio | warunki Google; **tylko dane syntetyczne** |
 
-Bielik-1.5B / 4.5B-v3.0-Instruct (GGUF), pobierane przy pierwszym uruchomieniu; nie są w repozytorium.
-TODO: licencje modeli, linki do kart modeli na Hugging Face.
+Wyniki testów promptów na Bieliku: [docs/eval.md](eval.md).
