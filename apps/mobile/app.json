@@ -23,6 +23,23 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "scheme": "kotwica"
+    "scheme": "kotwica",
+    "plugins": [
+      [
+        "llama.rn",
+        {
+          "forceCxx20": true,
+          "enableOpenCLAndHexagon": true
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
+        }
+      ]
+    ]
   }
 }
