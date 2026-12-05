@@ -194,3 +194,34 @@ describe("ochrona przed nadgorliwym modelem (Bielik)", () => {
     expect(inferCitations("Mieszka Pan przy ulicy Odyńca 25.", profile)).toContain("profile.places[home]");
   });
 });
+
+describe("fallbacki trybów (wnioski z eval na Bieliku)", () => {
+  it("situationSummary: aktywne zadanie, miejsce, poza znanymi miejscami", async () => {
+    const { situationSummary } = await import("../src");
+    const s = situationSummary(profile, { now: iso("11:25"), activeTaskId: "t1", location: { lat: 52.1905, lng: 21.0215, ts: iso("11:25") } });
+    expect(s.text).toContain("Kupić jabłka");
+    expect(s.text).toContain("POZA znanymi miejscami");
+    expect(s.text).toContain("NIE jest");
+    expect(s.source).toContain("profile.tasks[t1]");
+  });
+  it("interpret_answer: create_task przy zmianie planu → add_detour; no_answer → heurystyka", async () => {
+    const p1 = new MockProvider({ replies: [j({ say: "Dobrze.", citations: [], actions: [{ type: "create_task", args: { title: "Ewa", dueAt: iso("12:00"), placeId: "ewa-home" } }], classification: "changed_plan" })] });
+    const r1 = await runAgentTurn(p1, profile, ctx, [], "Idę najpierw do Ewy", { mode: "interpret_answer", toolStrategy: "prefetch" });
+    expect(r1.response.actions).toEqual([{ type: "add_detour", args: { placeId: "ewa-home" } }]);
+    const p2 = new MockProvider({ replies: [j({ say: "Hm?", citations: [], actions: [], classification: "no_answer" })] });
+    expect((await runAgentTurn(p2, profile, ctx, [], "Nie pamiętam.", { mode: "interpret_answer", toolStrategy: "prefetch" })).classification).toBe("forgot");
+    const p3 = new MockProvider({ replies: [j({ say: "Dobrze.", citations: [], actions: [], classification: "changed_plan" })] });
+    const r3 = await runAgentTurn(p3, profile, ctx, [], "Idę najpierw do Ewy", { mode: "interpret_answer", toolStrategy: "prefetch" });
+    expect(r3.response.actions).toEqual([{ type: "add_detour", args: { placeId: "ewa-home" } }]);
+  });
+  it("morning_plan: brak akcji z modelu → plan z tekstu", async () => {
+    const p = new MockProvider({ replies: [j({ say: "Rozumiem.", citations: [], actions: [] })] });
+    const r = await runAgentTurn(p, profile, ctx, [], "Dziś o 15 pójdę do Ewy na herbatę.", { mode: "morning_plan", toolStrategy: "prefetch" });
+    expect(r.actions[0]).toMatchObject({ ok: true, action: { type: "create_task", args: { placeId: "ewa-home", dueAt: iso("15:00") } } });
+  });
+  it("extractPlanHeuristic ignoruje liczby bez „o”", async () => {
+    const { extractPlanHeuristic } = await import("../src");
+    expect(extractPlanHeuristic("Mam 3 sprawy w aptece", profile, iso("09:00"))).toEqual([]);
+    expect(extractPlanHeuristic("o 12:30 apteka", profile, iso("09:00"))).toHaveLength(1);
+  });
+});
