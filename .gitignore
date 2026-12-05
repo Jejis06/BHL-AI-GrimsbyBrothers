@@ -27,3 +27,6 @@ models/
 npm-debug.*
 *.log
 coverage/
+
+# dziennik zdarzeń agenta (czarna skrzynka, lokalnie)
+data/logs/

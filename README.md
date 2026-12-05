@@ -41,6 +41,7 @@ Zasada: cała logika biznesowa w `packages/core` jako czyste funkcje (bez RN/Nod
 | `npm run panel` | panel opiekuna |
 
 Zmienne środowiskowe agenta: `KOTWICA_LLM=local|ollama-lan|gemini`, `KOTWICA_PROFILE=<ścieżka do profilu JSON>`.
+Agent ACP w JetBrains Air: [apps/agent/README.md](apps/agent/README.md).
 
 ## Praca zespołowa
 
