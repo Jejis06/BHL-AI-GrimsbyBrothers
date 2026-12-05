@@ -49,7 +49,7 @@ describe("runAgentTurn — native", () => {
         }),
       ],
     });
-    const r = await runAgentTurn(provider, profile, ctx, [], "Dodaj wizytę jutro o 10");
+    const r = await runAgentTurn(provider, profile, ctx, [], "Dodaj wizytę w przychodni jutro o 10");
     expect(r.actions.map((a) => a.ok)).toEqual([true, false, false]);
     expect(r.response.actions).toHaveLength(1);
     expect(r.response.citations).toEqual(["profile.places[clinic]"]);

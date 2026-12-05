@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACTION_TYPES, ActionSchema, describeAction, validateAction, type ActionType, type ActionValidation, type Actor } from "../actions";
+import { ACTION_TYPES, ActionSchema, confirmationPrompt, describeAction, validateAction, type ActionType, type ActionValidation, type Actor } from "../actions";
 import { toJsonSchema } from "../jsonSchema";
 import type { AgentContext, Event, Profile } from "../schema";
 import { ToolsUnsupportedError, type ChatMessage, type ChatRequest, type ChatResponse, type LLMProvider, type LLMToolSpec } from "../llm";
@@ -142,6 +142,8 @@ export interface AgentTurnOptions {
    * użytkownika wprost o nią prosi (np. „dodaj”, „odwołaj”, „zadzwoń”). Małe modele lubią dopisywać akcje.
    */
   intentGate?: boolean;
+  /** Zadanie z poprzedniej tury, któremu brakowało godziny (AgentTurnResult.pendingAction). */
+  pendingAction?: unknown;
 }
 
 export interface AgentToolCallRecord {
@@ -165,6 +167,8 @@ export interface AgentTurnResult {
   classification?: PatientAnswerClass;
   /** true, gdy model nie dał poprawnej odpowiedzi i użyto szablonu. */
   fallback?: boolean;
+  /** create_task wstrzymany, bo brakowało godziny — przekaż w options.pendingAction następnej tury. */
+  pendingAction?: unknown;
 }
 
 export const DEFAULT_ALLOWED_ACTIONS: Record<AgentMode, readonly ActionType[]> = {
@@ -386,6 +390,36 @@ export function normalizeTaskDates(actions: readonly unknown[], userText: string
   });
 }
 
+const KIND_HINTS: Partial<Record<Profile["places"][number]["kind"], RegExp>> = {
+  home: /\b(w )?domu\b|\bdom\b/,
+  clinic: /lekarz|doktor|\bdr\b|przychodni/,
+  church: /kosciol|msz[aey]/,
+  park: /\bpark/,
+};
+
+/**
+ * create_task może zawierać tylko fakty z prośby: godzina musi paść w wypowiedzi (inaczej odrzut — trzeba
+ * zapytać), a placeId zostaje tylko, gdy miejsce zostało wymienione (nazwą, ulicą albo rodzajem: „u lekarza”).
+ * Bielik dopisywał wymyśloną godzinę i przychodnię do „w piątek mam proktologa”.
+ */
+export function groundTaskFacts(action: unknown, text: string, profile: Profile): { ok: true; action: unknown } | { ok: false; reason: string } {
+  const o = action as { type?: unknown; args?: Record<string, unknown> };
+  if (o?.type !== "create_task" || !o.args) return { ok: true, action };
+  if (timesFromText(text).length === 0) return { ok: false, reason: "brak godziny w prośbie użytkownika — trzeba o nią zapytać" };
+  const args = { ...o.args };
+  const t = normalizePl(text);
+  if (typeof args.placeId === "string") {
+    const pl = profile.places.find((p) => p.id === args.placeId);
+    const named = placesMentioned(text, profile).includes(String(args.placeId)) || (pl && KIND_HINTS[pl.kind]?.test(t));
+    if (!named) delete args.placeId;
+  }
+  if (typeof args.address === "string") {
+    const street = normalizePl(args.address).split(/[\s,]+/).find((w) => w.length >= 4 && !/^ul/.test(w));
+    if (!street || !t.includes(street.slice(0, Math.max(4, street.length - 2)))) delete args.address;
+  }
+  return { ok: true, action: { ...o, args } };
+}
+
 // ---------- pętla agenta ----------
 
 /**
@@ -599,9 +633,45 @@ export async function runAgentTurn(
     }
     ev("patient_answer", { text: userText, classification });
   }
-  rawActions = normalizeTaskDates(rawActions, userText, context.now, mode === "morning_plan" ? localDate(context.now) : null);
+  // odpowiedź na pytanie agenta („o 12:30”) — kontekst daty i intencji z poprzedniej wypowiedzi użytkownika
+  const lastMsg = history[history.length - 1];
+  const agentAsked = lastMsg?.role === "assistant" && lastMsg.content.includes("?");
+  const prevUserText = agentAsked ? ([...history].reverse().find((m) => m.role === "user")?.content ?? "") : "";
+  const dateText = dateFromText(userText, context.now) ? userText : `${prevUserText}\n${userText}`;
+  let usedPending = false;
+  // odpowiedź z godziną na nasze pytanie: model często nie łączy jej z zadaniem — robi to kod
+  if (
+    options.pendingAction &&
+    agentAsked &&
+    timesFromText(userText).length > 0 &&
+    !rawActions.some((a) => (a as { type?: unknown })?.type === "create_task")
+  ) {
+    rawActions = [...rawActions, options.pendingAction];
+    usedPending = true;
+  }
+  rawActions = normalizeTaskDates(rawActions, dateText, context.now, mode === "morning_plan" ? localDate(context.now) : null);
   if (mode === "morning_plan" && !rawActions.some((a) => validateAction(a, profile, { now: context.now, actor }).ok)) {
     rawActions = [...rawActions, ...extractPlanHeuristic(userText, profile, context.now)];
+  }
+  // fakty w zapisie muszą pochodzić z prośby: bez godziny nie zapisujemy (pytamy), miejsce tylko wymienione
+  const grounded: ActionValidation[] = [];
+  let pendingAction: unknown;
+  if (mode === "chat" || mode === "morning_plan") {
+    const facts = `${prevUserText}\n${userText}`;
+    rawActions = rawActions.flatMap((a) => {
+      const g = groundTaskFacts(a, facts, profile);
+      if (g.ok) return [g.action];
+      grounded.push({ ok: false, errors: [g.reason], raw: a });
+      pendingAction = a;
+      const title = String((a as { args?: { title?: unknown } }).args?.title ?? "zadanie");
+      const d = dateFromText(facts, context.now);
+      const when = d ? ` (${DAY_NAMES_PL[isoDayOfWeek(d)]} ${Number(d.slice(8, 10))}.${d.slice(5, 7)})` : "";
+      say =
+        actor === "caregiver"
+          ? `O której godzinie ma być „${title}”${when}? Zapiszę po podaniu godziny.`
+          : `${profile.identity.preferredAddress}, o której godzinie ma być „${title}”${when}? Zapiszę, gdy poda ${honorific(profile)} godzinę.`;
+      return [];
+    });
   }
 
   citations = sanitizeCitations(citations, usedSources, profile, say, strategy, actionRefs(rawActions));
@@ -611,11 +681,20 @@ export async function runAgentTurn(
     if (typeof type === "string" && (ACTION_TYPES as readonly string[]).includes(type) && !allowed.has(type as ActionType)) {
       return { ok: false, errors: [`akcja "${type}" niedozwolona w trybie ${mode}`], raw: a };
     }
-    if (gate && typeof type === "string" && (ACTION_TYPES as readonly string[]).includes(type) && !actionIntentAllowed(type as ActionType, userText)) {
+    if (gate && typeof type === "string" && (ACTION_TYPES as readonly string[]).includes(type) && !actionIntentAllowed(type as ActionType, userText) && !actionIntentAllowed(type as ActionType, prevUserText)) {
       return { ok: false, errors: [`akcja "${type}" bez prośby użytkownika`], raw: a };
     }
     return validateAction(a, profile, { now: context.now, actor });
   });
+  actions.push(...grounded);
+  if (usedPending) {
+    const v = actions.find((x) => x.ok && x.action.type === "create_task");
+    if (v?.ok) {
+      say = confirmationPrompt(profile, v.action, context.now);
+      citations = actionRefs([v.action]);
+    }
+  }
+  if (pendingAction && !actions.some((x) => x.ok)) citations = [];
   for (const v of actions) {
     if (v.ok) ev("action_proposed", { action: v.action, requiresConfirmation: v.requiresConfirmation, summary: describeAction(profile, v.action, context.now) });
     else ev("action_rejected", { action: v.raw, reason: v.errors.join("; ") });
@@ -631,6 +710,7 @@ export async function runAgentTurn(
     strategy,
     ...(classification ? { classification } : {}),
     ...(fallback ? { fallback } : {}),
+    ...(pendingAction ? { pendingAction } : {}),
   };
 }
 
