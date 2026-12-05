@@ -18,6 +18,16 @@ export const EventTypeSchema = z.enum([
   "decision_proposed",
   "decision_accepted",
   "decision_rejected",
+  // tryb kryzysowy (pivot): Tłumacz, Nawigator, Łącznik, Tropiciel, Kronikarz
+  "intent_classified",
+  "crisis_options_shown",
+  "crisis_option_chosen",
+  "route_started",
+  "route_arrived",
+  "contact_drafted",
+  "places_learned",
+  "search_ranked",
+  "report_generated",
 ]);
 export type EventType = z.infer<typeof EventTypeSchema>;
 
