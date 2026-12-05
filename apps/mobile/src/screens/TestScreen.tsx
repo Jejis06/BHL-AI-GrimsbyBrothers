@@ -9,7 +9,7 @@ import {
 } from "@kotwica/core";
 import { Button, StatusBadge } from "../components";
 import { getActiveProvider, useLlmStatus } from "../llm/llmService";
-import { demoProfile } from "../profile";
+import { useAppState } from "../store/appStore";
 import { colors, ui } from "../ui";
 
 const PLAIN_SYSTEM = "Jesteś pomocnym asystentem. Odpowiadaj po polsku, krótko, w 1–3 zdaniach.";
@@ -17,6 +17,7 @@ const PLAIN_SYSTEM = "Jesteś pomocnym asystentem. Odpowiadaj po polsku, krótko
 /** Ekran testowy: tekst → odpowiedź modelu + czas; opcjonalnie wymuszony AgentResponse JSON. */
 export function TestScreen() {
   const llm = useLlmStatus();
+  const { profile } = useAppState();
   const [input, setInput] = useState("Dzień dobry! Jak się dziś czujesz?");
   const [structured, setStructured] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,7 +32,7 @@ export function TestScreen() {
     try {
       const res = await provider.chat({
         messages: [
-          { role: "system", content: structured ? buildSystemPrompt(demoProfile) : PLAIN_SYSTEM },
+          { role: "system", content: structured ? buildSystemPrompt(profile) : PLAIN_SYSTEM },
           { role: "user", content: input },
         ],
         ...(structured ? { jsonSchema: AGENT_RESPONSE_JSON_SCHEMA } : {}),

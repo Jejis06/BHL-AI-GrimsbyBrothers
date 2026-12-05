@@ -1,51 +1,76 @@
 import { useEffect, useState } from "react";
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { APP_NAME, getIdentity, toLocalIso } from "@kotwica/core";
-import { demoProfile } from "./src/profile";
 import { startLlm } from "./src/llm/llmService";
-import { ModelScreen } from "./src/screens/ModelScreen";
-import { TestScreen } from "./src/screens/TestScreen";
-import { colors } from "./src/ui";
+import { initStore, useAppState } from "./src/store/appStore";
+import { stopSpeaking } from "./src/tts";
+import { HomeScreen } from "./src/screens/HomeScreen";
+import { ChatScreen } from "./src/screens/ChatScreen";
+import { SettingsScreen } from "./src/screens/SettingsScreen";
+import { pc } from "./src/patient/style";
 
-type Tab = "model" | "test";
+type Tab = "home" | "chat" | "settings";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "home", label: "Start" },
+  { id: "chat", label: "Rozmowa" },
+  { id: "settings", label: "Ustawienia" },
+];
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>("model");
-  const identity = getIdentity({ profile: demoProfile, context: { now: toLocalIso(new Date()) } });
+  const { ready } = useAppState();
+  const [tab, setTab] = useState<Tab>("home");
 
-  // Model ładowany do pamięci od razu po starcie aplikacji (SPEC §6: LLM nie działa w tle).
   useEffect(() => {
+    void initStore();
+    // Model ładowany do pamięci od razu po starcie aplikacji (SPEC §6: LLM nie działa w tle).
     void startLlm();
   }, []);
 
+  const go = (t: Tab) => {
+    stopSpeaking();
+    setTab(t);
+  };
+
   return (
     <SafeAreaView style={styles.root}>
-      <View style={styles.header}>
-        <Text style={styles.brand}>{APP_NAME}</Text>
-        <Text style={styles.greeting}>Dzień dobry, {identity.data.preferredAddress}.</Text>
+      <View style={{ flex: 1 }}>
+        {!ready ? (
+          <ActivityIndicator style={{ marginTop: 40 }} />
+        ) : (
+          <>
+            {tab === "home" && <HomeScreen onOpenChat={() => go("chat")} />}
+            {/* Rozmowa zostaje zamontowana: historia i oczekujące potwierdzenia nie znikają przy zmianie zakładki. */}
+            <View style={{ flex: 1, display: tab === "chat" ? "flex" : "none" }}>
+              <ChatScreen />
+            </View>
+            {tab === "settings" && <SettingsScreen />}
+          </>
+        )}
       </View>
-      <View style={styles.tabs}>
-        {(["model", "test"] as const).map((t) => (
-          <Pressable key={t} onPress={() => setTab(t)} style={[styles.tab, tab === t && styles.tabActive]}>
-            <Text style={[styles.tabText, tab === t && styles.tabTextActive]}>{t === "model" ? "Model" : "Test LLM"}</Text>
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {TABS.map((t) => (
+          <Pressable
+            key={t.id}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === t.id }}
+            onPress={() => go(t.id)}
+            style={[styles.tab, tab === t.id && styles.tabActive]}
+          >
+            <Text style={[styles.tabText, tab === t.id && styles.tabTextActive]}>{t.label}</Text>
           </Pressable>
         ))}
       </View>
-      {tab === "model" ? <ModelScreen /> : <TestScreen />}
-      <StatusBar style="auto" />
+      <StatusBar style="dark" />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  header: { paddingHorizontal: 16, paddingTop: 8 },
-  brand: { fontSize: 14, color: colors.muted },
-  greeting: { fontSize: 22, fontWeight: "700", color: colors.text },
-  tabs: { flexDirection: "row", gap: 8, padding: 16, paddingBottom: 0 },
-  tab: { flex: 1, paddingVertical: 10, borderRadius: 10, backgroundColor: "#e4e8ef", alignItems: "center" },
-  tabActive: { backgroundColor: colors.primary },
-  tabText: { fontSize: 16, color: colors.text, fontWeight: "600" },
+  root: { flex: 1, backgroundColor: pc.bg },
+  tabs: { flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, borderTopWidth: 1, borderTopColor: "#d0d6df" },
+  tab: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: "#e4e8ef", alignItems: "center" },
+  tabActive: { backgroundColor: pc.primary },
+  tabText: { fontSize: 17, color: pc.text, fontWeight: "700" },
   tabTextActive: { color: "#fff" },
 });
