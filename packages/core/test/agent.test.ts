@@ -163,3 +163,34 @@ describe("RAG", () => {
     expect(provider.calls[0]?.messages[0]?.content).toContain("guidelines/uspokajanie.md#");
   });
 });
+
+describe("ochrona przed nadgorliwym modelem (Bielik)", () => {
+  it("bramka intencji: pytanie o plan nie może odwołać zadania ani pokazać karty ICE", async () => {
+    const provider = new MockProvider({
+      replies: [
+        j({
+          say: "Jutro o 11:30 bazarek.",
+          citations: ["profile.tasks[t1]", "profile.tasks[t2]"],
+          actions: [{ type: "update_task_status", args: { taskId: "t1", status: "cancelled" } }, { type: "show_ice_card", args: {} }],
+        }),
+      ],
+    });
+    const r = await runAgentTurn(provider, profile, ctx, [], "Jakie mam zadania jutro?", { toolStrategy: "prefetch" });
+    expect(r.response.actions).toEqual([]);
+    expect(r.actions.every((a) => !a.ok && a.errors[0]!.includes("bez prośby"))).toBe(true);
+    // t2 nie pada w odpowiedzi → cytowanie usunięte; t1 i bazarek — zostają
+    expect(r.response.citations).toEqual(expect.arrayContaining(["profile.tasks[t1]", "profile.places[market]"]));
+    expect(r.response.citations).not.toContain("profile.tasks[t2]");
+  });
+  it("bramka przepuszcza akcję, o którą użytkownik prosi", async () => {
+    const provider = new MockProvider({ replies: [j({ say: "Dobrze.", citations: [], actions: [{ type: "call_contact", args: { contactId: "anna" } }] })] });
+    const r = await runAgentTurn(provider, profile, ctx, [], "Zadzwoń do córki", { toolStrategy: "prefetch" });
+    expect(r.response.actions).toHaveLength(1);
+  });
+  it("inferCitations rozpoznaje odmianę i godziny", async () => {
+    const { inferCitations } = await import("../src");
+    expect(inferCitations("Jutro kupno jabłek o 11:30, potem Msza.", profile)).toEqual(expect.arrayContaining(["profile.tasks[t1]", "profile.routines[r2]"]));
+    expect(inferCitations("Proszę zadzwonić do Anny.", profile)).toContain("profile.contacts[anna]");
+    expect(inferCitations("Mieszka Pan przy ulicy Odyńca 25.", profile)).toContain("profile.places[home]");
+  });
+});

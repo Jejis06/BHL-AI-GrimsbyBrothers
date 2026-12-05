@@ -214,6 +214,8 @@ export function createAcpAgent(opts: AcpAgentOptions) {
           systemExtra: operatorPrompt(profile, context),
           eventLog,
           prefetchDays: 7,
+          // na desktopie sensowne są tylko zapisy w profilu; reszta (telefon, TTS, karta ICE) działa w aplikacji
+          allowedActions: ["create_task", "update_task_status"],
           onTool: (t) => {
             const toolCallId = `tool_${t.id}`;
             void (t.phase === "start"

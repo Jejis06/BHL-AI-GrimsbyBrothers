@@ -136,6 +136,11 @@ export interface AgentTurnOptions {
   onTool?: (ev: { id: string; name: string; args: unknown; phase: "start" | "end"; result?: unknown; error?: string }) => void;
   /** Kanał w zdarzeniach dziennika, np. "acp", "mobile". */
   channel?: string;
+  /**
+   * Bramka intencji (domyślnie włączona w trybie chat): akcja przechodzi tylko, gdy wypowiedź
+   * użytkownika wprost o nią prosi (np. „dodaj”, „odwołaj”, „zadzwoń”). Małe modele lubią dopisywać akcje.
+   */
+  intentGate?: boolean;
 }
 
 export interface AgentToolCallRecord {
@@ -167,6 +172,25 @@ export const DEFAULT_ALLOWED_ACTIONS: Record<AgentMode, readonly ActionType[]> =
   morning_plan: ["create_task", "add_detour", "update_task_status"],
   daily_summary: [],
 };
+
+// ---------- bramka intencji ----------
+
+/** Słowa (bez polskich znaków), które muszą paść w wypowiedzi, żeby akcja danego typu miała sens. */
+export const ACTION_INTENT: Partial<Record<ActionType, RegExp>> = {
+  create_task: /(dodaj|zapisz|zaplanuj|wpisz|umow|przypomnij|utworz|nowe zadanie|nowa wizyte|nowa wizyta|zanotuj)/,
+  update_task_status: /(odwolaj|anuluj|usun|skasuj|zrobion|zrobil|wykonan|zalatwion|zamknij|oznacz|nie pojde|nie ide|odpusc)/,
+  call_contact: /(zadzwon|polacz|telefon|dzwon)/,
+  show_ice_card: /(pomocy|ratunku|zgubil|karta ice|karte ice|nie wiem gdzie)/,
+  escalate: /(pomocy|ratunku|zgubil|nie wiem gdzie|boje sie)/,
+  add_detour: /(najpierw|po drodze|wstapie|zamiast|zmieniam|zmiana planu|ide do|pojde do|idziemy do)/,
+  snooze_monitoring: /(wycisz|nie przeszkadzaj|cisza|pozniej)/,
+};
+
+/** Czy wypowiedź użytkownika uzasadnia akcję danego typu (speak — zawsze). */
+export function actionIntentAllowed(type: ActionType, userText: string): boolean {
+  const re = ACTION_INTENT[type];
+  return !re || re.test(normalizePl(userText));
+}
 
 // ---------- dziennik zdarzeń jako narzędzie ----------
 
@@ -260,6 +284,7 @@ export async function runAgentTurn(
   const actor = options.actor ?? "patient";
   const channel = options.channel ? { channel: options.channel } : {};
   const allowed = new Set(options.allowedActions ?? DEFAULT_ALLOWED_ACTIONS[mode]);
+  const gate = options.intentGate ?? mode === "chat";
   const events: Event[] = [];
   const toolCalls: AgentToolCallRecord[] = [];
   const usedSources = new Set<string>();
@@ -404,12 +429,15 @@ export async function runAgentTurn(
     ev("patient_answer", { text: userText, classification });
   }
 
-  citations = sanitizeCitations(citations, usedSources, profile, say, strategy);
+  citations = sanitizeCitations(citations, usedSources, profile, say, strategy, actionRefs(rawActions));
 
   const actions: ActionValidation[] = rawActions.map((a) => {
     const type = a && typeof a === "object" ? (a as { type?: unknown }).type : undefined;
     if (typeof type === "string" && (ACTION_TYPES as readonly string[]).includes(type) && !allowed.has(type as ActionType)) {
       return { ok: false, errors: [`akcja "${type}" niedozwolona w trybie ${mode}`], raw: a };
+    }
+    if (gate && typeof type === "string" && (ACTION_TYPES as readonly string[]).includes(type) && !actionIntentAllowed(type as ActionType, userText)) {
+      return { ok: false, errors: [`akcja "${type}" bez prośby użytkownika`], raw: a };
     }
     return validateAction(a, profile, { now: context.now, actor });
   });
@@ -440,10 +468,26 @@ export function isKnownSource(src: string, profile: Profile): boolean {
   return /^(profile\.(identity|medical|preferences|contacts|places|routines|tasks)|context\.\w+|log\.events(\[[^\]]+\])?|guidelines\/.+)$/.test(src);
 }
 
+/** Źródła elementów profilu wskazanych w argumentach akcji. */
+export function actionRefs(actions: readonly unknown[]): string[] {
+  const out: string[] = [];
+  for (const a of actions) {
+    const args = a && typeof a === "object" ? (a as { args?: Record<string, unknown> }).args : undefined;
+    if (!args) continue;
+    if (typeof args.placeId === "string") out.push(`profile.places[${args.placeId}]`);
+    if (typeof args.taskId === "string") out.push(`profile.tasks[${args.taskId}]`);
+    if (typeof args.contactId === "string") out.push(`profile.contacts[${args.contactId}]`);
+  }
+  return out;
+}
+
+const ENTITY_SOURCE = /^profile\.(contacts|places|routines|tasks)\[([^\]]+)\]$/;
+
 /**
- * Zostawia tylko cytowania, które wskazują na realne dane, i dokłada źródła elementów profilu
- * wymienionych w odpowiedzi (fakt bez źródła). Gdy model nic nie zacytował w trybie native —
- * źródła użytych narzędzi (jeśli jest ich niewiele).
+ * Zostawia tylko cytowania, które wskazują na realne dane. Cytowanie konkretnego elementu profilu
+ * (kontakt, miejsce, zadanie, nawyk) zostaje tylko, jeśli ten element pada w odpowiedzi — małe modele
+ * wpisują źródła „na zapas”. Dokłada źródła elementów wymienionych w odpowiedzi, których model nie zacytował.
+ * Gdy nic nie zostało, w trybie native — źródła użytych narzędzi (jeśli jest ich niewiele).
  */
 export function sanitizeCitations(
   citations: readonly string[],
@@ -451,35 +495,56 @@ export function sanitizeCitations(
   profile: Profile,
   say: string,
   strategy: "native" | "prefetch",
+  /** Źródła elementów, do których odwołują się proponowane akcje (placeId, taskId, contactId). */
+  referenced: readonly string[] = [],
 ): string[] {
-  const kept = [...new Set(citations.map((c) => c.trim()).filter((c) => used.has(c) || isKnownSource(c, profile)))];
   const inferred = inferCitations(say, profile);
-  if (kept.length === 0 && strategy === "native" && used.size > 0 && used.size <= 8) return [...new Set([...used, ...inferred])];
-  return [...new Set([...kept, ...inferred])];
+  const mentioned = new Set([...inferred, ...referenced]);
+  const kept = [...new Set(citations.map((c) => c.trim()))]
+    .filter((c) => used.has(c) || isKnownSource(c, profile))
+    .filter((c) => !ENTITY_SOURCE.test(c) || mentioned.has(c));
+  const out = [...new Set([...kept, ...inferred])];
+  if (out.length === 0 && strategy === "native" && used.size > 0 && used.size <= 8) return [...used];
+  return out;
 }
 
-/** Heurystyka „fakt bez źródła”: które elementy profilu są wymienione w tekście. */
+const GENERIC_WORDS = new Set(["mieszkanie", "wizyta", "wizyte", "kupic", "odebrac", "przy", "zadanie", "kosciele", "parku"]);
+
+/** Heurystyka „fakt bez źródła”: które elementy profilu są wymienione w tekście (z tolerancją na odmianę). */
 export function inferCitations(say: string, profile: Profile): string[] {
   const text = normalizePl(say);
-  const has = (needle: string) => needle.length >= 3 && text.includes(normalizePl(needle));
-  // odmiana: „Anna” → „Annę”, „Ewa” → „Ewy”, „Nowak” → „Nowak” — porównujemy rdzeń słowa
-  const stem = (w: string) => (w.length > 4 ? w.slice(0, -1) : w);
+  const words = text.split(/[^a-z0-9]+/).filter(Boolean);
+  const raw = (needle: string) => needle.length >= 3 && text.includes(normalizePl(needle));
+  // „jabłka” → „jabłek”, „Ewa” → „Ewy”, „bazarku” → „bazarek”: porównujemy początek słowa
+  const word = (w: string) => {
+    const n = normalizePl(w);
+    if (n.length < 3 || GENERIC_WORDS.has(n)) return false;
+    const prefix = n.length <= 4 ? n.slice(0, 3) : n.slice(0, Math.max(4, n.length - 2));
+    return words.some((x) => x.startsWith(prefix));
+  };
+  const anyWord = (phrase: string, min = 4) => phrase.split(/\s+/).some((w) => normalizePl(w).length >= min && word(w));
+  const time = (hhmm: string) => {
+    const [h, m] = hhmm.split(":");
+    return new RegExp(`(^|\\D)0?${Number(h)}[:.]${m}(\\D|$)`).test(text);
+  };
   const out: string[] = [];
   for (const c of profile.contacts) {
-    const first = c.name.split(/\s+/)[0] ?? c.name;
-    if (has(stem(first)) || has(c.phone)) out.push(`profile.contacts[${c.id}]`);
+    if (word(c.name.split(/\s+/)[0] ?? c.name) || raw(c.phone)) out.push(`profile.contacts[${c.id}]`);
   }
-  const GENERIC = new Set(["mieszkanie", "przy", "dom"]);
-  for (const p of profile.places) {
-    const street = p.address.split(",")[0] ?? "";
-    const nameWords = p.name.split(/\s+/).filter((w) => w.length >= 5 && !GENERIC.has(normalizePl(w)));
-    const hit = p.kind === "home" ? has(street) : has(p.name) || has(street) || nameWords.some((w) => has(stem(w)));
-    if (hit) out.push(`profile.places[${p.id}]`);
+  for (const pl of profile.places) {
+    const street = (pl.address.split(",")[0] ?? "").replace(/^ul\.\s*/i, "");
+    const streetName = street.replace(/[\d\s/.m]+$/i, "").trim();
+    const hit = pl.kind === "home" ? raw(street) || (streetName.length >= 4 && word(streetName.split(/\s+/)[0]!)) : anyWord(pl.name, 5) || raw(street);
+    if (hit) out.push(`profile.places[${pl.id}]`);
   }
-  for (const t of profile.tasks) if (has(t.title)) out.push(`profile.tasks[${t.id}]`);
-  for (const r of profile.routines) if (has(r.title)) out.push(`profile.routines[${r.id}]`);
-  if (has(profile.identity.lastName)) out.push("profile.identity");
-  if (profile.medical.medications.some((m) => has(m.name))) out.push("profile.medical");
+  for (const t of profile.tasks) {
+    if (t.status === "cancelled") continue;
+    const pl = t.placeId ? profile.places.find((x) => x.id === t.placeId) : undefined;
+    if (anyWord(t.title, 5) || (time(localTime(t.dueAt)) && (!pl || anyWord(pl.name, 5)))) out.push(`profile.tasks[${t.id}]`);
+  }
+  for (const r of profile.routines) if (anyWord(r.title, 4)) out.push(`profile.routines[${r.id}]`);
+  if (raw(profile.identity.lastName)) out.push("profile.identity");
+  if (profile.medical.medications.some((m) => raw(m.name))) out.push("profile.medical");
   return [...new Set(out)];
 }
 
