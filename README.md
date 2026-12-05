@@ -61,6 +61,7 @@ Wymagania: Node.js ≥ 22.13, npm. Do części AI na laptopie: [Ollama](https://
 | `npm run typecheck` / `npm test` | TypeScript we wszystkich aplikacjach / 164 testy core |
 | `npm run agent:serve` | serwer w domowej sieci: synchronizacja z telefonem, analityka, Tropiciel, czat (port 8787) |
 | `npm run panel` | panel opiekunki: http://127.0.0.1:5173 (wymaga `agent:serve`) |
+| `npm run demo` | demo opiekunki jedną komendą: świeży stan, ustalone „teraz”, panel, rozgrzany Bielik ([docs/DEMO.md](docs/DEMO.md)) |
 | `npm run ios` | aplikacja pacjenta w symulatorze iOS |
 | `npm run agent` | agent ACP po stdio do JetBrains IDE (opcjonalnie, `apps/agent/README.md`) |
 | `npm run eval -w @kotwica/agent` | ewaluacja agenta rozmowy na Bieliku |
