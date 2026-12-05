@@ -41,8 +41,11 @@ export function ModelScreen() {
   }
 
   async function remove(spec: ModelSpec) {
-    if (llm.model?.id === spec.id) await unloadLlm();
+    const wasActive = llm.model?.id === spec.id;
+    if (wasActive) await unloadLlm();
     deleteModel(spec);
+    // startLlm bez pliku ustawia status "no-model" → UI pokazuje tryb zapasowy (MockProvider).
+    if (wasActive) await startLlm(spec);
     refresh((n) => n + 1);
   }
 
