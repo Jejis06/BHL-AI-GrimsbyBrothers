@@ -180,3 +180,19 @@ Przeczytaj CLAUDE.md i docs/SPEC.md (§11, §14). Jesteś Osobą B. Branch docs/
 ```
 Przeczytaj CLAUDE.md, docs/SPEC.md §9 i docs/sync-api.md. Jesteś Osobą A. Branch feat/mobile-sync. Dodaj w apps/mobile: ekran parowania (skan QR przez expo-camera), klienta sync (GET profil, POST eventy i zadania pacjenta), automatyczną synchronizację przy starcie i co kilka minut, gdy serwer jest osiągalny; status „ostatnia synchronizacja”. typecheck, commit, rebase, push, PR.
 ```
+
+---
+
+## Model decyzyjny w aplikacji (Osoba A, po merge `feat/core-decision`) · branch `feat/mobile-decision`
+```
+Przeczytaj CLAUDE.md, docs/SPEC.md (§1, §4, §5, §6, §7) i docs/DECISION.md. Jesteś Osobą A. Zintegruj model decyzyjny wg docs/DECISION.md na branchu feat/mobile-decision (od aktualnego main). Obszar: tylko apps/mobile/**.
+
+1. Każde wejście drabiny (wyzwalacz T1–T5, odpowiedź pacjenta, tick, zmiana sieci) przechodzi przez: nextEscalation (baza) → requestDecision (tylko na pierwszym planie i gdy model local jest ready; timeoutMs wg tabeli w DECISION.md dla 15 Pro / 13 mini) → guardDecision.
+2. W tle tylko nextEscalation (bez ładowania modelu).
+3. Wykonuj wyłącznie g.transition.effects (render EscalationEffect: ask, remind, suggest_route_home, contact_caregiver, queue_message, show_ice_card, speak, snooze).
+4. Dla g.confirmations pokaż dialog z confirmationPrompt(); po „tak” applyAction() / połączenie; wynik do dziennika.
+5. Dopisuj do dziennika zdarzenia llm_call (onEvent) i wszystkie g.transition.events.
+6. Nie podejmuj decyzji o poziomie samodzielnie, nie omijaj guardDecision, nie dodawaj akcji spoza whitelisty. Potrzebna zmiana w core → minimalny osobny PR (zasady w DECISION.md, „Podział ról botów”).
+7. Ekran testowy: przycisk symulujący odpowiedź pacjenta i podgląd GuardResult (accepted, rejectedReason, level, say, notes).
+8. typecheck, test, commit, rebase, push, PR.
+```
