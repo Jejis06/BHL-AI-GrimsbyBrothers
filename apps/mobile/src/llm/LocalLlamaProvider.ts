@@ -95,6 +95,11 @@ export class LocalLlamaProvider implements LLMProvider {
       ? req.tools!.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.parameters } }))
       : undefined;
 
+    // Ze schematem (bez narzędzi) omijamy jinja: szablon z GGUF Bielika rzuca wyjątek
+    // (widoczny jako "std::exception"), gdy llama.cpp dokleja do niego json_schema.
+    // Formater ChatML z llama.cpp + gramatyka z json_schema działa (zweryfikowane w symulatorze).
+    const useJinja = hasTools || !req.jsonSchema;
+
     const started = Date.now();
     const res = await ctx.completion({
       // pola tool_calls / tool_call_id nie są w typie wiadomości llama.rn, ale szablon jinja je obsługuje
@@ -102,7 +107,7 @@ export class LocalLlamaProvider implements LLMProvider {
       n_predict: req.maxTokens ?? LLAMA_DEFAULTS.maxTokens,
       temperature: req.temperature ?? LLAMA_DEFAULTS.temperature,
       stop: STOP_WORDS,
-      jinja: true,
+      jinja: useJinja,
       ...(tools ? { tools, tool_choice: "auto" } : {}),
       // llama.cpp nie łączy gramatyki narzędzi z json_schema — przy narzędziach schemat odpuszczamy.
       // TODO(B2/A2): w pętli agenta: runda narzędzi bez schematu, finalna odpowiedź z jsonSchema.
