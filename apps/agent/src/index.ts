@@ -19,11 +19,11 @@
  */
 import { fileURLToPath } from "node:url";
 import { APP_NAME, parseProviderId } from "@kotwica/core";
-import { log, serveAcpStdio } from "./acp";
+import { log, serveAcpStdio, type AbortableProvider } from "./acp";
 import { createDemoMockProvider } from "./llm/demoMock";
-import { OllamaProvider } from "./llm/OllamaProvider";
+import { ollamaFromEnv } from "./llm/OllamaProvider";
 import { ProfileStore } from "./store";
-import type { AbortableProvider } from "./turn";
+
 
 const DEFAULT_PROFILE = fileURLToPath(new URL("../../../data/profiles/jan-kowalski.json", import.meta.url));
 
@@ -48,7 +48,7 @@ async function main() {
     provider = createDemoMockProvider();
   } else {
     if (providerId !== "ollama-lan") log(`provider "${providerId}" niedostępny na desktopie — używam ollama-lan`);
-    const ollama = OllamaProvider.fromEnv();
+    const ollama = ollamaFromEnv();
     if (!(await ollama.ready())) {
       log(`UWAGA: Ollama (${ollama.baseUrl}) nie odpowiada albo brak modelu ${ollama.model}. Uruchom: ollama pull ${ollama.model}`);
     }

@@ -22,16 +22,33 @@ import {
 } from "@agentclientprotocol/sdk";
 import {
   APP_NAME,
+  applyAction,
   createEvent,
+  describeAction,
+  isProfileWriteAction,
+  runAgentTurn,
   toLocalIso,
+  validateAction,
   type Action,
   type AgentContext,
   type ChatMessage,
+  type ChatRequest,
+  type ChatResponse,
   type Event,
+  type LLMProvider,
 } from "@kotwica/core";
-import { applyWriteAction, checkWriteAction, describeWriteAction, isWriteAction } from "./applyAction";
+import { operatorPrompt } from "./prompt";
 import type { ProfileStore } from "./store";
-import { runAcpTurn, type AbortableProvider } from "./turn";
+
+/** Provider, który opcjonalnie przyjmuje sygnał przerwania (OllamaProvider z core). */
+export type AbortableProvider = LLMProvider & {
+  chat(req: ChatRequest, opts?: { signal?: AbortSignal }): Promise<ChatResponse>;
+};
+
+/** Wiąże sygnał session/cancel z każdym wywołaniem modelu. */
+function withSignal(p: AbortableProvider, signal: AbortSignal): LLMProvider {
+  return { id: p.id, ready: () => p.ready(), chat: (req) => p.chat(req, { signal }) };
+}
 
 export const log = (...args: unknown[]) => console.error(`[${APP_NAME} acp]`, ...args);
 
@@ -78,13 +95,15 @@ export function createAcpAgent(opts: AcpAgentOptions) {
   }
 
   async function handleWrite(client: AcpClient, session: Session, action: Action, events: Event[], signal: AbortSignal) {
-    if (!isWriteAction(action)) return;
+    if (!isProfileWriteAction(action)) return;
     const sid = session.id;
     const profile = await opts.store.load(); // świeży stan pliku
-    const problem = checkWriteAction(profile, action);
+    const nowIso = now();
+    const check = validateAction(action, profile, { actor: "caregiver", now: nowIso });
     const toolCallId = `write_${randomUUID()}`;
-    const title = describeWriteAction(profile, action);
-    if (problem) {
+    const title = describeAction(profile, action, nowIso);
+    if (!check.ok) {
+      const problem = check.errors.join("; ");
       events.push(createEvent("action_rejected", { action, reason: problem, channel: "acp" }));
       await streamText(client, sid, `\n\nNie mogę zapisać: ${problem}.`, signal);
       return;
@@ -126,15 +145,14 @@ export function createAcpAgent(opts: AcpAgentOptions) {
       return;
     }
 
-    const applied = applyWriteAction(profile, action, { source: "caregiver" });
+    const applied = applyAction(profile, action, { now: now(), actor: "caregiver" });
+    events.push(...applied.events.map((e) => ({ ...e, payload: { ...e.payload, channel: "acp" } })));
     if (!applied.ok) {
-      events.push(createEvent("action_rejected", { action, reason: applied.error, channel: "acp" }));
       await update(client, sid, { sessionUpdate: "tool_call_update", toolCallId, status: "failed" });
       await streamText(client, sid, `\n\nNie zapisano: ${applied.error}.`, signal);
       return;
     }
     await opts.store.save(applied.profile);
-    events.push(createEvent("action_confirmed", { action, by: "caregiver", channel: "acp", profileVersion: applied.profile.version }));
     log(`zapisano: ${applied.summary} (profil v${applied.profile.version})`);
     await update(client, sid, {
       sessionUpdate: "tool_call_update",
@@ -188,14 +206,14 @@ export function createAcpAgent(opts: AcpAgentOptions) {
         const [profile, eventLog] = await Promise.all([opts.store.load(), opts.store.readEvents()]);
         const context: AgentContext = { now: now(), location: null, network: "online" };
 
-        const turn = await runAcpTurn({
-          provider: opts.provider,
-          profile,
-          context,
+        const turn = await runAgentTurn(withSignal(opts.provider, signal), profile, context, session.history, userText, {
+          mode: "chat",
+          actor: "caregiver",
+          channel: "acp",
+          toolStrategy: "auto",
+          systemExtra: operatorPrompt(profile, context),
           eventLog,
-          history: session.history,
-          userText,
-          signal,
+          prefetchDays: 7,
           onTool: (t) => {
             const toolCallId = `tool_${t.id}`;
             void (t.phase === "start"
@@ -210,7 +228,7 @@ export function createAcpAgent(opts: AcpAgentOptions) {
         });
         events.push(...turn.events);
         session.history = turn.history.slice(-20);
-        log(`tura: tryb=${turn.mode}, akcje=${turn.actions.length}`);
+        log(`tura: tryb=${turn.strategy ?? "native"}, akcje=${turn.actions.length}${turn.fallback ? ", fallback" : ""}`);
 
         await streamText(client, sid, turn.response.say, signal);
         if (turn.response.citations.length) {
@@ -223,7 +241,7 @@ export function createAcpAgent(opts: AcpAgentOptions) {
             await streamText(client, sid, `\n\nOdrzucono niepoprawną akcję: ${v.errors.join("; ")}.`, signal);
             continue;
           }
-          if (isWriteAction(v.action)) {
+          if (isProfileWriteAction(v.action)) {
             await handleWrite(client, session, v.action, events, signal);
           } else {
             const what = NON_DESKTOP_ACTIONS[v.action.type] ?? v.action.type;

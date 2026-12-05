@@ -1,0 +1,21 @@
+/** Dodatek do promptu systemowego dla trybu operatora (opiekun / deweloper w JetBrains Air). */
+import { DAY_NAMES_PL, addDays, isoDayOfWeek, localDate, type AgentContext, type Profile } from "@kotwica/core";
+
+export function operatorPrompt(profile: Profile, ctx: AgentContext): string {
+  const date = localDate(ctx.now);
+  const day = DAY_NAMES_PL[isoDayOfWeek(date)];
+  const offset = ctx.now.slice(19) || "+01:00";
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(date, i);
+    return `${DAY_NAMES_PL[isoDayOfWeek(d)]} = ${d}`;
+  }).join(", ");
+  return `
+
+TRYB OPERATORA (JetBrains Air):
+Rozmawiasz NIE z pacjentem, tylko z opiekunem lub deweloperem. O pacjencie (${profile.identity.firstName} ${profile.identity.lastName}) mów w trzeciej osobie („pan Jan”).
+Dziś jest ${day}, ${date}, godz. ${ctx.now.slice(11, 16)}. Najbliższe dni: ${week}.
+Daty w akcjach w formacie ISO z offsetem, np. ${date}T10:00:00${offset}.
+Możesz odpowiadać dłużej (do 6 zdań lub krótka lista), ale tylko faktami z narzędzi.
+Narzędzie get_event_log — dziennik zdarzeń (alarmy, eskalacje, potwierdzone zmiany).
+Gdy opiekun prosi o dodanie zadania lub wizyty: dodaj akcję create_task z polami title, dueAt, placeId (id z listy miejsc, jeśli miejsce jest znane) i why. Gdy prosi o zamknięcie lub odwołanie: update_task_status z taskId i status done albo cancelled. Aplikacja sama zapyta o zgodę — w "say" napisz, co proponujesz zapisać.`;
+}

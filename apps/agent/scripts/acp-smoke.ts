@@ -46,7 +46,11 @@ const stream = ndJsonStream(
 );
 
 let permissionAsked = 0;
-const out = (s: string) => process.stdout.write(s);
+let agentErrors = 0;
+const out = (s: string) => {
+  if (/Błąd agenta/.test(s)) agentErrors++;
+  return process.stdout.write(s);
+};
 
 const app = client({ name: "acp-smoke" })
   .onNotification("session/update", ({ params }) => {
@@ -96,8 +100,12 @@ out(
 if (llm === "mock" && prompts.some((p) => /dodaj/i.test(p))) {
   const expectWrite = !reject;
   const wrote = after.tasks.length === before.tasks.length + 1;
-  const ok = permissionAsked > 0 && wrote === expectWrite && types.includes(expectWrite ? "action_confirmed" : "action_rejected");
+  const ok = agentErrors === 0 && permissionAsked > 0 && wrote === expectWrite && types.includes(expectWrite ? "action_confirmed" : "action_rejected");
   out(ok ? "SMOKE OK\n" : "SMOKE FAIL\n");
   if (!ok) failed = true;
+}
+if (agentErrors > 0) {
+  out(`błędy agenta: ${agentErrors}\n`);
+  failed = true;
 }
 process.exit(failed ? 1 : 0);

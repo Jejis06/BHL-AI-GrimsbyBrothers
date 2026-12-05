@@ -43,12 +43,12 @@ function reply(req: ChatRequest) {
   if (toolMsg) {
     const r = JSON.parse(toolMsg.content) as {
       tool?: string;
-      data?: { items?: { time: string; title: string }[]; events?: { ts: string; type: string }[] };
+      data?: { items?: { time: string; title: string }[]; events?: { time?: string; ts?: string; type: string }[] };
       source?: string[];
     };
     if (r.tool === "get_event_log") {
       const evs = r.data?.events ?? [];
-      const say = evs.length ? `Dziennik z ${today}: ` + evs.map((e) => `${e.ts.slice(11, 16)} ${e.type}`).join("; ") + "." : `Brak zdarzeń z ${today}.`;
+      const say = evs.length ? `Dziennik z ${today}: ` + evs.map((e) => `${e.time ?? e.ts?.slice(11, 16) ?? "?"} ${e.type}`).join("; ") + "." : `Brak zdarzeń z ${today}.`;
       return JSON.stringify({ say, citations: r.source ?? [], actions: [] });
     }
     const items = r.data?.items ?? [];
