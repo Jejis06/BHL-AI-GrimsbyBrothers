@@ -28,9 +28,22 @@ import {
   mergePatientTasks,
   pairingPayload,
   toLocalIso,
+  addDays,
+  buildPoliceReport,
+  dayStats,
+  executeTool,
+  learnedFromEvents,
+  localDate,
+  minutesAwayByDay,
+  rankLikelyLocations,
+  renderPoliceReport,
+  samplesFromEvents,
+  type ChatMessage,
   type Event,
+  type LLMProvider,
 } from "@kotwica/core";
 import { ProfileStore } from "./store";
+import { caregiverTurn } from "./caregiver";
 
 const log = (...a: unknown[]) => console.error(`[${APP_NAME} sync]`, ...a);
 
@@ -42,6 +55,10 @@ export interface SyncServerOptions {
   host?: string;
   token?: string;
   now?: () => string;
+  /** Historia zdarzeń wgrywana do stanu przy pierwszym starcie (np. data/history/*.events.jsonl). */
+  seedHistoryPath?: string;
+  /** Lokalny model dla czatu opiekuna w panelu (POST /chat). Bez niego czat zwraca 503. */
+  provider?: LLMProvider;
 }
 
 export function lanAddress(): string {
@@ -66,6 +83,11 @@ export async function prepareState(opts: SyncServerOptions): Promise<{ store: Pr
     await copyFile(opts.seedProfilePath, profilePath);
     log(`stan zainicjowany z ${opts.seedProfilePath}`);
   }
+  const eventsPath = join(opts.stateDir, `${name}.events.jsonl`);
+  if (opts.seedHistoryPath && !(await exists(eventsPath)) && (await exists(opts.seedHistoryPath))) {
+    await copyFile(opts.seedHistoryPath, eventsPath);
+    log(`dziennik zainicjowany historią z ${opts.seedHistoryPath}`);
+  }
   const tokenPath = join(opts.stateDir, "token.txt");
   let token = opts.token;
   if (!token) {
@@ -75,7 +97,7 @@ export async function prepareState(opts: SyncServerOptions): Promise<{ store: Pr
       await writeFile(tokenPath, `${token}\n`, { mode: 0o600 });
     }
   }
-  return { store: new ProfileStore(profilePath, join(opts.stateDir, `${name}.events.jsonl`)), token };
+  return { store: new ProfileStore(profilePath, eventsPath), token };
 }
 
 const MAX_BODY = 2 * 1024 * 1024;
@@ -124,6 +146,7 @@ export async function startSyncServer(opts: SyncServerOptions) {
   const now = opts.now ?? (() => toLocalIso(new Date()));
   const url = `http://${lanAddress()}:${port}`;
   await store.load(); // walidacja stanu na starcie
+  const chats = new Map<string, { history: ChatMessage[]; pending: unknown }>();
 
   const send = (res: ServerResponse, status: number, body: unknown) => {
     res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
@@ -188,6 +211,74 @@ export async function startSyncServer(opts: SyncServerOptions) {
           ]);
           log(`POST /tasks +${r.added.length} ~${r.updated.length} ✗${r.rejected.length}`);
           return send(res, 200, { added: r.added, updated: r.updated, rejected: r.rejected, profileVersion: r.profile.version });
+        }
+        // ---------- panel opiekuna ----------
+        case "GET /analytics": {
+          const at = u.searchParams.get("now") ?? now();
+          const [profile, events] = await Promise.all([store.load(), store.readEvents()]);
+          const samples = samplesFromEvents(events);
+          const home = profile.places.find((p) => p.kind === "home");
+          const learned = learnedFromEvents(profile, events).map((l) => ({ ...l, name: l.matchedPlaceId ? profile.places.find((p) => p.id === l.matchedPlaceId)?.name : undefined }));
+          const today = localDate(at);
+          const days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
+          const away = home ? minutesAwayByDay(samples, home) : {};
+          const tomorrow = executeTool("get_today_plan", { date: addDays(today, 1) }, { profile, context: { now: at } });
+          const yesterday = addDays(today, -1);
+          return send(res, 200, {
+            now: at,
+            learned,
+            days: days.map((d) => ({ date: d, minutesAway: away[d] ?? 0, ...dayStats(events, d) })),
+            yesterday: { date: yesterday, samples: samples.filter((x) => localDate(x.ts) === yesterday) },
+            lastSample: samples.filter((x) => x.ts <= at).at(-1) ?? null,
+            tomorrow: tomorrow.data,
+            alarms: events.filter((e) => e.type === "trigger_fired" || e.type === "escalation_level").slice(-50),
+          });
+        }
+        case "GET /search": {
+          const at = u.searchParams.get("now") ?? now();
+          const [profile, events] = await Promise.all([store.load(), store.readEvents()]);
+          const last = samplesFromEvents(events).filter((x) => x.ts <= at).at(-1) ?? null;
+          const ranked = rankLikelyLocations({ profile, now: at, lastKnown: last, learned: learnedFromEvents(profile, events) });
+          const report = buildPoliceReport({ profile, now: at, lastKnown: last, likely: ranked });
+          await store.appendEvents([createEvent("search_ranked", { top: ranked.slice(0, 3).map((r) => ({ id: r.id, p: r.probability })), channel: "panel" }, { now: at })]);
+          return send(res, 200, { now: at, lastKnown: last, ranked, report, reportText: renderPoliceReport(report) });
+        }
+        case "POST /chat": {
+          if (!opts.provider) throw new HttpError(503, "Brak lokalnego modelu (uruchom Ollamę z Bielikiem)");
+          const body = (await readBody(req)) as { text?: unknown; sessionId?: unknown; now?: unknown };
+          const text = typeof body.text === "string" ? body.text.trim() : "";
+          if (!text) throw new HttpError(400, "Brak pytania");
+          const sid = typeof body.sessionId === "string" ? body.sessionId : "default";
+          const at = typeof body.now === "string" ? body.now : now();
+          const session = chats.get(sid) ?? { history: [] as ChatMessage[], pending: undefined as unknown };
+          const [profile, events] = await Promise.all([store.load(), store.readEvents()]);
+          const tools: string[] = [];
+          const started = Date.now();
+          const turn = await caregiverTurn({
+            provider: opts.provider,
+            profile,
+            events,
+            history: session.history,
+            userText: text,
+            now: at,
+            channel: "panel",
+            ...(session.pending ? { pendingAction: session.pending } : {}),
+            onTool: (t) => {
+              if (t.phase === "end") tools.push(t.name);
+            },
+          });
+          session.history = turn.history.slice(-12);
+          session.pending = turn.pendingAction;
+          chats.set(sid, session);
+          await store.appendEvents(turn.events);
+          return send(res, 200, {
+            say: turn.response.say,
+            citations: turn.response.citations,
+            actions: turn.actions.filter((a) => a.ok).map((a) => (a.ok ? a.action : null)),
+            tools,
+            strategy: turn.strategy,
+            latencyMs: Date.now() - started,
+          });
         }
         default:
           throw new HttpError(404, "Nie ma takiego endpointu");

@@ -108,3 +108,19 @@ export function dayStats(events: readonly Event[], date: string): { alarms: numb
     byType,
   };
 }
+
+/** Minuty poza domem w każdym dniu (z próbek lokalizacji; przerwy > 15 min liczone jako 15). */
+export function minutesAwayByDay(samples: readonly LocationSample[], home: { lat: number; lng: number; radiusM: number }): Record<string, number> {
+  const xs = [...samples].sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+  const out: Record<string, number> = {};
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const s = xs[i]!;
+    const day = localDate(s.ts);
+    out[day] ??= 0;
+    if (haversineM(s, home) <= home.radiusM + 30) continue;
+    const gap = Math.min(15, (Date.parse(xs[i + 1]!.ts) - Date.parse(s.ts)) / 60000);
+    out[day] += gap;
+  }
+  for (const k of Object.keys(out)) out[k] = Math.round(out[k]!);
+  return out;
+}
