@@ -28,7 +28,7 @@ const LABEL: Record<LlmState["status"], [string, string]> = {
   "no-model": ["Brak pobranego modelu — tryb zapasowy", colors.warn],
   loading: ["Ładowanie modelu…", colors.warn],
   ready: ["Model lokalny gotowy", colors.ok],
-  error: ["Błąd modelu — tryb zapasowy", colors.err],
+  error: ["Model niedostępny — tryb zapasowy", colors.err],
 };
 
 export function StatusBadge({ s }: { s: LlmState }) {

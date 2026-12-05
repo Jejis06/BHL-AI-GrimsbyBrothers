@@ -5,7 +5,10 @@ import { nowIso } from "../clock";
 import { appendEvents, useAppState } from "../store/appStore";
 import { say } from "../tts";
 import { BigButton, ConfirmCard } from "../patient/components";
-import { patientStyles } from "../patient/style";
+import { patientStyles, pc } from "../patient/style";
+import { HomeCompass } from "../patient/HomeCompass";
+import { OutboxBanner } from "../patient/OutboxBanner";
+import { showIceCard } from "../patient/iceStore";
 import { citationsText, currentContext, routeHome, whereAmIGoing, whoAmI, type TileAnswer } from "../patient/templates";
 import { declineAction, executeAction } from "../patient/actions";
 
@@ -52,6 +55,7 @@ export function HomeScreen(props: { onOpenChat: () => void }) {
   return (
     <ScrollView ref={scroll} style={s.screen} contentContainerStyle={s.content}>
       <Text style={s.greeting}>Dzień dobry, {profile.identity.preferredAddress}.</Text>
+      <OutboxBanner s={s} />
       <View style={s.grid}>
         {TILES.map((t) => (
           <Pressable
@@ -67,11 +71,15 @@ export function HomeScreen(props: { onOpenChat: () => void }) {
         ))}
       </View>
 
-      {answer && (
-        <View style={s.answer}>
-          <Text style={s.answerText}>{answer.text}</Text>
-          {answer.source.length > 0 && <Text style={s.source}>{citationsText(answer.source, profile)}</Text>}
-        </View>
+      {tile === "home" ? (
+        <HomeCompass s={s} profile={profile} />
+      ) : (
+        answer && (
+          <View style={s.answer}>
+            <Text style={s.answerText}>{answer.text}</Text>
+            {answer.source.length > 0 && <Text style={s.source}>{citationsText(answer.source, profile)}</Text>}
+          </View>
+        )
       )}
 
       {tile === "call" && !pending && (
@@ -103,6 +111,7 @@ onNo={() => {
       )}
 
       <BigButton s={s} title="💬  Porozmawiaj" secondary onPress={props.onOpenChat} />
+      <BigButton s={s} title="🆘  Karta dla osoby, która pomoże" color={pc.no} onPress={() => showIceCard("patient")} />
     </ScrollView>
   );
 }

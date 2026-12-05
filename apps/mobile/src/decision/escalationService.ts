@@ -24,6 +24,8 @@ import {
 import { appendEvents, getAppState, readJson, writeJson } from "../store/appStore";
 import { getActiveProvider, getLlmState } from "../llm/llmService";
 import { executeAction } from "../patient/actions";
+import { showIceCard } from "../patient/iceStore";
+import { queueMessage } from "../patient/outbox";
 import { say } from "../tts";
 import { nowIso } from "../clock";
 import { getLastLocation } from "../monitoring/locationStore";
@@ -191,6 +193,11 @@ async function doProcess(input: EscalationInput, opts: { answerText?: string; fo
   let snoozedUntil = ui.snoozedUntil;
   for (const e of g.transition.effects) {
     if (e.type === "snooze") snoozedUntil = addMinutesIso(now, e.minutes);
+    if (e.type === "queue_message") {
+      const contactId = e.contactId ?? profile.contacts[0]?.id;
+      if (contactId) queueMessage({ contactId, kind: "sms", text: e.text, reason: `L${g.transition.state.level}: brak sieci` });
+    }
+    if (e.type === "show_ice_card" && foreground) showIceCard("escalation");
   }
   let detour = ui.detour;
   for (const a of g.autoActions) {

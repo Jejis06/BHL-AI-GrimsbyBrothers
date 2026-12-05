@@ -6,6 +6,8 @@ import { colors, ui } from "../ui";
 import { updateSettings, useAppState } from "../store/appStore";
 import { decisionTimeoutMs, nowIso, processEscalation, reset, useEscalation } from "../decision/escalationService";
 import { useLlmStatus } from "../llm/llmService";
+import { setNetworkOverride, useNetwork } from "../monitoring/network";
+import { useOutbox } from "../patient/outbox";
 
 const LEVEL: Record<number, string> = { 0: "L0 cisza", 1: "L1 pytanie", 2: "L2 przypomnienie", 3: "L3 opiekun", 4: "L4 karta ICE" };
 
@@ -24,6 +26,8 @@ export function DecisionTestScreen() {
   const { profile, settings } = useAppState();
   const llm = useLlmStatus();
   const e = useEscalation();
+  const net = useNetwork();
+  const outbox = useOutbox();
   const [text, setText] = useState(PRESET_ANSWERS[0]!);
   const [timeout, setTimeoutText] = useState(settings.decisionTimeoutMs ? String(settings.decisionTimeoutMs) : "");
 
@@ -58,6 +62,10 @@ export function DecisionTestScreen() {
           {e.state.trigger ? ` · ${e.state.trigger}` : ""} · sieć {e.state.network ?? "online"}
         </Text>
         <Text style={ui.muted}>
+          Telefon: {net.device === null ? "?" : net.device ? "online" : "offline"}
+          {net.override !== null ? ` · wymuszone: ${net.override ? "online" : "offline"}` : ""} · kolejka: {outbox.filter((i) => !i.sentAt).length}
+        </Text>
+        <Text style={ui.muted}>
           Decyzję proponuje: {provider ?? "nikt (tylko baza nextEscalation)"} · limit {provider ? `${decisionTimeoutMs(provider)} ms` : "—"}
         </Text>
         {e.snoozedUntil && <Text style={ui.muted}>Wyciszone do: {e.snoozedUntil}</Text>}
@@ -89,8 +97,9 @@ export function DecisionTestScreen() {
       <Text style={ui.h2}>Czas i sieć</Text>
       <View style={ui.row}>
         <Button title="Brak odpowiedzi (tick +X min)" secondary disabled={e.state.level === 0} onPress={tickLater} />
-        <Button title="Sieć: offline" secondary onPress={() => void processEscalation({ type: "network", online: false, now: nowIso() })} />
-        <Button title="Sieć: online" secondary onPress={() => void processEscalation({ type: "network", online: true, now: nowIso() })} />
+        <Button title="Sieć: offline" secondary onPress={() => setNetworkOverride(false)} />
+        <Button title="Sieć: online" secondary onPress={() => setNetworkOverride(true)} />
+        <Button title="Sieć: jak telefon" secondary disabled={net.override === null} onPress={() => setNetworkOverride(null)} />
         <Button title="Reset (L0)" secondary onPress={() => void reset()} />
       </View>
 

@@ -104,6 +104,48 @@ export function routeHome(profile: Profile, context: AgentContext): TileAnswer {
   return { text: lines.join(" "), source: r.source };
 }
 
+/**
+ * Karta ICE (SPEC §6 L4): dane dla przechodnia / ratownika, wyłącznie z profilu.
+ * `speech` — komunikat do głośnego odczytu, pisany w pierwszej osobie (mówi „pacjent”).
+ */
+export interface IceCardData {
+  fullName: string;
+  conditions: string[];
+  homeAddress: string | null;
+  contacts: { id: string; name: string; relation: string; phone: string }[];
+  medications: string[];
+  allergies: string[];
+  bloodType: string | null;
+  speech: string;
+  source: string[];
+}
+
+export function iceCard(profile: Profile): IceCardData {
+  const { identity, medical } = profile;
+  const home = profile.places.find((p) => p.kind === "home");
+  const fullName = `${identity.firstName} ${identity.lastName}`;
+  const contacts = profile.contacts.map((c) => ({ id: c.id, name: c.name, relation: c.relation, phone: c.phone }));
+  const first = contacts[0];
+  const speech = [
+    `Dzień dobry. Nazywam się ${fullName}.`,
+    ...(medical.conditions.length ? [`Choroby: ${medical.conditions.join(", ")}.`] : []),
+    ...(home ? [`Mieszkam: ${home.address}.`] : []),
+    ...(first ? [`Proszę zadzwonić do: ${first.name}, ${first.relation}, telefon ${first.phone}.`] : []),
+    "Dziękuję za pomoc.",
+  ].join(" ");
+  return {
+    fullName,
+    conditions: medical.conditions,
+    homeAddress: home?.address ?? null,
+    contacts,
+    medications: medical.medications.map((m) => `${m.name} ${m.dose} (${m.schedule})`),
+    allergies: medical.allergies,
+    bloodType: medical.bloodType ?? null,
+    speech,
+    source: ["profile.identity", "profile.medical", "profile.contacts", ...(home ? [`profile.places[${home.id}]`] : [])],
+  };
+}
+
 const SECTION_PL: Record<string, string> = {
   identity: "tożsamość",
   contacts: "kontakty",
