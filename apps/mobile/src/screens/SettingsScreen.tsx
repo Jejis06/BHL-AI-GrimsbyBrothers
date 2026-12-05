@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from "rea
 import type { LLMProviderId } from "@kotwica/core";
 import { Button, StatusBadge } from "../components";
 import { useLlmStatus } from "../llm/llmService";
-import { resetProfile, setGeminiKey, updateSettings, useAppState } from "../store/appStore";
+import { resetProfile, updateSettings, useAppState } from "../store/appStore";
 import { colors, ui } from "../ui";
 import { ModelScreen } from "./ModelScreen";
 import { TestScreen } from "./TestScreen";
@@ -13,19 +13,17 @@ import { MonitoringScreen } from "./MonitoringScreen";
 const PROVIDERS: { id: LLMProviderId; label: string; note: string }[] = [
   { id: "local", label: "Telefon (lokalny model)", note: "Bielik w telefonie, działa bez internetu." },
   { id: "ollama-lan", label: "Komputer w domu (Ollama)", note: "Mac w tej samej sieci Wi-Fi: OLLAMA_HOST=0.0.0.0 ollama serve." },
-  { id: "gemini", label: "Gemini (awaryjnie)", note: "Chmura, tylko dane syntetyczne. Wymaga klucza API." },
 ];
 
 type Sub = "main" | "model" | "test" | "decision" | "monitoring";
 
 /** Ustawienia (dla opiekuna / dewelopera): provider, model, TTS, narzędzia testowe. */
 export function SettingsScreen() {
-  const { settings, hasGeminiKey, events, profile } = useAppState();
+  const { settings, events, profile } = useAppState();
   const llm = useLlmStatus();
   const [sub, setSub] = useState<Sub>("main");
   const [url, setUrl] = useState(settings.ollamaUrl);
   const [model, setModel] = useState(settings.ollamaModel);
-  const [key, setKey] = useState("");
 
   if (sub !== "main") {
     return (
@@ -58,7 +56,7 @@ export function SettingsScreen() {
           </Pressable>
         );
       })}
-      <Text style={ui.muted}>Gdy wybrany nie odpowiada: telefon → komputer → Gemini → tryb zapasowy.</Text>
+      <Text style={ui.muted}>Gdy wybrany nie odpowiada: telefon → komputer → tryb zapasowy. Wszystko lokalnie, bez chmury.</Text>
 
       <StatusBadge s={llm} />
       <View style={ui.row}>
@@ -77,22 +75,6 @@ export function SettingsScreen() {
         disabled={url === settings.ollamaUrl && model === settings.ollamaModel}
         onPress={() => updateSettings({ ollamaUrl: url.trim(), ollamaModel: model.trim() })}
       />
-
-      <Text style={ui.h2}>Gemini (awaryjnie)</Text>
-      <Text style={ui.muted}>{hasGeminiKey ? "Klucz zapisany w bezpiecznym schowku." : "Brak klucza."}</Text>
-      <TextInput style={[ui.input, { minHeight: 0 }]} value={key} onChangeText={setKey} secureTextEntry autoCapitalize="none" placeholder="Klucz API" />
-      <View style={ui.row}>
-        <Button
-          title="Zapisz klucz"
-          secondary
-          disabled={!key.trim()}
-          onPress={async () => {
-            await setGeminiKey(key.trim());
-            setKey("");
-          }}
-        />
-        {hasGeminiKey && <Button title="Usuń klucz" secondary onPress={() => setGeminiKey(null)} />}
-      </View>
 
       <Text style={ui.h2}>Mowa</Text>
       <View style={ui.row}>

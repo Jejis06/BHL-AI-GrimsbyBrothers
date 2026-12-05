@@ -17,7 +17,8 @@
     "expo-task-manager": "~58.0.15",
     "llama.rn": "0.13.0-rc.13",
     "react": "19.3.0",
-    "react-native": "0.88.1"
+    "react-native": "0.88.1",
+    "react-native-svg": "15.16.0"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
