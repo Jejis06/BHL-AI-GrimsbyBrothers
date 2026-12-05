@@ -1,0 +1,20 @@
+{
+  "name": "@kotwica/agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agent ACP (stdio, JetBrains Air) + sync server LAN dla Kotwicy",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "serve": "tsx src/index.ts --serve",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kotwica/core": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,0 +1,19 @@
+/**
+ * @kotwica/core — publiczny kontrakt (SPEC §3–§7).
+ * Zmieniaj addytywnie; nie łam istniejących sygnatur.
+ */
+export * from "./brand";
+export * from "./errors";
+export * from "./jsonSchema";
+export * from "./time";
+export * from "./text";
+export * from "./schema";
+export * from "./geo";
+export * from "./log";
+export * from "./llm";
+export * from "./tools";
+export * from "./actions";
+export * from "./triggers";
+export * from "./escalation";
+export * from "./agent";
+export * from "./prompts";

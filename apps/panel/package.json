@@ -1,0 +1,9 @@
+{
+  "name": "@kotwica/panel",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Panel opiekuna — placeholder (B4, Lovable/Vite)",
+  "scripts": {
+    "dev": "node -e \"console.log('panel opiekuna – B4, Lovable/Vite (jeszcze nie zaimplementowany)')\""
+  }
+}

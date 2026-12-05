@@ -1,0 +1,29 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+build/
+*.tsbuildinfo
+
+# Expo / Metro
+.expo/
+web-build/
+.metro-health-check*
+apps/mobile/ios/
+apps/mobile/android/
+
+# models (never commit)
+*.gguf
+models/
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# misc
+.DS_Store
+npm-debug.*
+*.log
+coverage/

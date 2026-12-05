@@ -1,0 +1,26 @@
+{
+  "name": "kotwica",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Kotwica — lokalny asystent pamięci dla osób z chorobą Alzheimera",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test -w @kotwica/core",
+    "mobile": "npm run start -w @kotwica/mobile",
+    "ios": "npm run ios -w @kotwica/mobile",
+    "agent": "npm run start -w @kotwica/agent",
+    "agent:serve": "npm run serve -w @kotwica/agent",
+    "panel": "npm run dev -w @kotwica/panel"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}
