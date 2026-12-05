@@ -8,6 +8,7 @@
     "start": "tsx src/index.ts",
     "serve": "tsx src/index.ts --serve",
     "acp:smoke": "tsx scripts/acp-smoke.ts",
+    "demo": "tsx scripts/demo.ts",
     "eval": "tsx scripts/eval.ts",
     "typecheck": "tsc -p tsconfig.json"
   },

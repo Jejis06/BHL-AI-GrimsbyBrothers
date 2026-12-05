@@ -18,7 +18,8 @@
     "ios": "npm run ios -w @kotwica/mobile",
     "agent": "npm run start -w @kotwica/agent",
     "agent:serve": "npm run serve -w @kotwica/agent",
-    "panel": "npm run dev -w @kotwica/panel"
+    "panel": "npm run dev -w @kotwica/panel",
+    "demo": "npm run demo -w @kotwica/agent"
   },
   "devDependencies": {
     "typescript": "~6.0.3"
