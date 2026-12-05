@@ -27,4 +27,5 @@ export * from "./navigator";
 export * from "./liaison";
 export * from "./places";
 export * from "./tracker";
+export * from "./tracker/tools";
 export * from "./chronicle";

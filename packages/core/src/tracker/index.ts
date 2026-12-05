@@ -95,6 +95,8 @@ export function rankLikelyLocations(input: TrackerInput): LikelyLocation[] {
     const dayVisits = l.days[dow] ?? 0;
     if (hourVisits + dayVisits === 0) continue;
     const pl = l.matchedPlaceId ? profile.places.find((p) => p.id === l.matchedPlaceId) : undefined;
+    // dom: pacjent spędza tam większość czasu, ale skoro go szukamy, to go tam nie ma — bez bonusu z historii
+    if (pl?.kind === "home") continue;
     const c = pl ? get(pl.id, pl.name, pl, pl.id) : get(l.id, `Częste miejsce (${l.visits} wizyt)`, l);
     const s = Math.min(0.35, 0.05 * hourVisits + 0.03 * dayVisits);
     c.score += s;

@@ -37,7 +37,7 @@ import {
   type Event,
   type LLMProvider,
 } from "@kotwica/core";
-import { operatorPrompt } from "./prompt";
+import { caregiverTurn } from "./caregiver";
 import type { ProfileStore } from "./store";
 
 /** Provider, który opcjonalnie przyjmuje sygnał przerwania (OllamaProvider z core). */
@@ -208,17 +208,15 @@ export function createAcpAgent(opts: AcpAgentOptions) {
         const [profile, eventLog] = await Promise.all([opts.store.load(), opts.store.readEvents()]);
         const context: AgentContext = { now: now(), location: null, network: "online" };
 
-        const turn = await runAgentTurn(withSignal(opts.provider, signal), profile, context, session.history, userText, {
-          mode: "chat",
-          actor: "caregiver",
+        const turn = await caregiverTurn({
+          provider: withSignal(opts.provider, signal),
+          profile,
+          events: eventLog,
+          history: session.history,
+          userText,
+          now: context.now,
           channel: "acp",
-          toolStrategy: "auto",
-          systemExtra: operatorPrompt(profile, context),
-          eventLog,
-          prefetchDays: 7,
           ...(session.pendingAction ? { pendingAction: session.pendingAction } : {}),
-          // na desktopie sensowne są tylko zapisy w profilu; reszta (telefon, TTS, karta ICE) działa w aplikacji
-          allowedActions: ["create_task", "update_task_status"],
           onTool: (t) => {
             const toolCallId = `tool_${t.id}`;
             void (t.phase === "start"

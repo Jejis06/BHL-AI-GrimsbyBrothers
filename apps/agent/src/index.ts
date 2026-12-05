@@ -25,6 +25,7 @@ import { startSyncServer } from "./serve";
 import { ProfileStore } from "./store";
 
 
+const DEFAULT_HISTORY = fileURLToPath(new URL("../../../data/history/jan-kowalski.events.jsonl", import.meta.url));
 const DEFAULT_STATE_DIR = fileURLToPath(new URL("../../../data/state/", import.meta.url));
 const DEFAULT_PROFILE = fileURLToPath(new URL("../../../data/profiles/jan-kowalski.json", import.meta.url));
 
@@ -39,8 +40,12 @@ async function main() {
   const profile = await store.load(); // walidacja na starcie
 
   if (serve) {
+    const chatProvider = process.env.KOTWICA_LLM === "mock" ? createDemoMockProvider() : ollamaFromEnv();
     await startSyncServer({
       seedProfilePath: profilePath,
+      seedHistoryPath: process.env.KOTWICA_HISTORY ?? DEFAULT_HISTORY,
+      provider: chatProvider,
+      ...(process.env.KOTWICA_NOW ? { now: () => process.env.KOTWICA_NOW! } : {}),
       stateDir: process.env.KOTWICA_STATE_DIR ?? DEFAULT_STATE_DIR,
       port: Number(process.env.KOTWICA_PORT ?? 8787),
       ...(process.env.KOTWICA_TOKEN ? { token: process.env.KOTWICA_TOKEN } : {}),
