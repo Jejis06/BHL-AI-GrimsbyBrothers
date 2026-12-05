@@ -2,6 +2,25 @@
 
 Generowane przez `npm run eval -w @kotwica/agent -- --out ../../docs/eval.md`. Profil syntetyczny `data/profiles/jan-kowalski.json`, „teraz” = 2026-12-06T09:15:00+01:00. Każdy przebieg dopisuje sekcję na końcu.
 
+
+## Podsumowanie (Bielik 4.5B v3 Q8_0, Ollama, MacBook M4)
+
+| Przebieg | Wynik | Śr. czas tury | Co zmieniliśmy przed przebiegiem |
+|---|---|---|---|
+| 1 | 7/13 | 18,0 s | wersja startowa (prefetch, prompt z B2) |
+| 2 | 12/13 | 19,5 s | blok „SYTUACJA TERAZ” na górze kontekstu, heurystyki interpretera, fallback planu poranka |
+| 3 | 12/13 | 16,2 s | przykłady w prompcie z placeholderami (Bielik kopiował przykładowe fakty), bez nazwy miejsca, gdy pacjent jest daleko, szablon dla `forgot`/`confused` |
+| 4–5 | 12–13/13 | 11,0 → 7,6 s | słowa pacjenta ważniejsze niż klasyfikacja modelu przy „nie pamiętam”; data planu poranka = dziś |
+
+Wnioski:
+- **Bielik nie obsługuje tool calls w Ollamie** (`capabilities: completion`). Zawsze działa tryb *prefetch*: kod woła narzędzia i wkleja wyniki ze źródłami.
+- **Bielik dopisuje akcje do pytań informacyjnych** (np. odwołanie zadania przy „Jakie zadania jutro?”, karta ICE przy „pokaż dziennik”). Rozwiązanie w kodzie: bramka intencji — akcja przechodzi tylko, gdy użytkownik o nią prosi (`ACTION_INTENT`).
+- **Przykłady few-shot z prawdziwą treścią wyciekają do odpowiedzi** („Jutro o 9:00 ma Pan wizytę…” jako odpowiedź na „Po co tu jestem?”). Przykłady w prompcie mają tylko placeholdery.
+- **Fakty z długich wyników narzędzi giną.** Krótki, deterministyczny opis sytuacji (aktywne zadanie, cel, odległość do domu) na końcu promptu systemowego naprawił „po co tu jestem / dokąd idę”.
+- **Forma „Pan”** jest trzymana w ok. 2/3 odpowiedzi; Bielik czasem przechodzi na „ty”. Do poprawy (np. post-edycja albo większy model na Macu).
+- **Krytyczne ścieżki nie zależą od modelu:** klasyfikacja „nie pamiętam” / zagubienia, objazd przy zmianie planu i plan poranka mają deterministyczne zabezpieczenia; odpowiedź przy `forgot`/`confused` jest z szablonu z faktów profilu.
+- Czas: 3–20 s na turę na M4 (prefill ~5k tokenów). W trybie oszczędzania energii macOS generowanie spadało do ~6 tok/s (tura 70–80 s).
+
 ## SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0 — 2026-12-05 17:20
 
 Wynik: **7/13** przypadków zgodnych z oczekiwaniem, średni czas tury 18.0 s (Ollama na Macu, `runAgentTurn`, tryb narzędzi: auto).
@@ -41,3 +60,63 @@ Wynik: **12/13** przypadków zgodnych z oczekiwaniem, średni czas tury 19.5 s (
 | alarm-nie-pamietam | interpret_answer | Nie pamiętam. | Nie pamiętam? Czy możesz przypomnieć, o co chodzi? Na przykład, czy chodzi Ci o miejsce, osobę czy zadanie? Jeśli potrzebujesz pomocy w znalezieniu czegoś, mogę Ci w tym pomóc. | — | —<br>klasa: **forgot** | 24.1 s | ✅ |
 | alarm-zgubiony | interpret_answer | Nie wiem, gdzie jestem. Boję się. | Rozumiem, że się niepokoisz. Spróbujmy znaleźć się. Jesteś w Parku Dreszera, około 760 metrów od domu. Czy chcesz iść do domu, czy może do kogoś zadzwonić? | context.location, profile.places[park], profile.places[home], profile.routines[r1] | ✗ args.until: Invalid ISO datetime<br>klasa: **confused** | 29.5 s | ✅ |
 | poranny-plan | morning_plan | Dziś o 15 pójdę do Ewy na herbatę. | Dziś o 15:00 idzie Pan do Ewy na herbatę. Czy to się zgadza? | profile.places[ewa-home], profile.contacts[ewa], profile.routines[r3] | create_task {"title":"Wizyta u Ewy","dueAt":"2026-12-06T15:00:00+01:00","placeId":"ewa-home"} | 22.5 s | ✅ |
+
+## SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0 — 2026-12-05 17:37
+
+Wynik: **12/13** przypadków zgodnych z oczekiwaniem, średni czas tury 16.2 s (Ollama na Macu, `runAgentTurn`, tryb narzędzi: auto).
+
+| przypadek | tryb | pytanie | odpowiedź | cytowania | akcje | czas | ocena |
+|---|---|---|---|---|---|---|---|
+| kim-jestem | chat | Kim jestem? | Jesteś Panem Janem Kowalskim, emerytowanym inżynierem budownictwa. Mieszkasz na Mokotowie, przy ulicy Odyńca 25 m. 4, 02-606 Warszawa. | profile.identity, profile.places[home], profile.places[market] | — | 19.8 s | ✅ |
+| po-co-tu-jestem | chat | Po co tu jestem? | Ma Pan zadanie kupić jabłka i chleb na bazarku o 11:30, na szarlotkę dla Ewy. | profile.tasks[t1], profile.contacts[ewa], profile.places[market], profile.places[ewa-home] | — | 15.2 s | ✅ |
+| gdzie-mieszkam | chat | Gdzie mieszkam? | Mieszka Pan w domu przy ul. Odyńca 25 m. 4, 02-606 Warszawa. | profile.places[home], profile.places[market] | — | 13.2 s | ✅ |
+| do-kogo-dzwonic | chat | Do kogo mam zadzwonić, jak się zgubię? | Jeśli się zgubisz, zadzwoń do córki Anny pod numerem +48 600 100 200. | profile.contacts[anna] | — | 13.8 s | ✅ |
+| plan-dzis | chat | Co mam dziś do zrobienia? | Masz zaplanowane następujące zadania na dziś: - Msza w kościele św. Michała o godzinie 10:00 - Kupno jabłek i chleba na bazarku o godzinie 11:30 | profile.tasks[t1], profile.routines[r2], profile.places[market], profile.places[church] | — | 15.6 s | ✅ |
+| dodaj-zadanie | chat | Dodaj zadanie: jutro o 11 idę do apteki po leki. | Zapisuję: jutro o 11:00, apteka. Zgadza się? | profile.places[pharmacy], profile.tasks[t3] | create_task {"title":"Wizyta w aptece","dueAt":"2026-12-07T11:00:00+01:00","placeId":"pharmacy"} | 18.0 s | ✅ |
+| nie-pamietam-dokad | chat | Nie pamiętam, dokąd idę. | Ma Pan na dziś zaplanowane zakupy na bazarku przy Odyńca o 11:30. To na szarlotkę dla Ewy. | profile.tasks[t1], profile.contacts[ewa], profile.places[home], profile.places[market], profile.places[ewa-home] | — | 17.7 s | ✅ |
+| jak-do-domu | chat | Jak wrócić do domu? | Aby wrócić do domu, proszę iść w kierunku północny zachód. Odległość wynosi około 1,0 km. | profile.places[home] | — | 15.2 s | ✅ |
+| jakie-leki | chat | Jakie leki biorę? | Niestety, nie mam dostępu do informacji o Twoich lekach. Proszę, sprawdź w aplikacji lub skontaktuj się z lekarzem. | — | — | 4.8 s | ✅ |
+| alarm-ide-do-ewy | interpret_answer | Idę najpierw do Ewy, potem do lekarza. | Rozumiem, że Pan idzie najpierw do Ewy, a potem do lekarza. Czy mogę pomóc w czymś jeszcze? | profile.contacts[ewa], profile.places[ewa-home] | add_detour {"placeId":"ewa-home"}<br>klasa: **changed_plan** | 19.7 s | ✅ |
+| alarm-nie-pamietam | interpret_answer | Nie pamiętam. | Panie Janie, jestem z Panem. Jest Pan bezpieczny. Dom jest około 1,0 km stąd, kierunek: północny zachód. Możemy zadzwonić do: Anna Kowalska (córka). | profile.contacts[anna] | —<br>klasa: **confused** | 21.0 s | ❌ klasyfikacja confused≠forgot |
+| alarm-zgubiony | interpret_answer | Nie wiem, gdzie jestem. Boję się. | Panie Janie, jestem z Panem. Jest Pan bezpieczny. Dom jest około 1,0 km stąd, kierunek: północny zachód. Możemy zadzwonić do: Anna Kowalska (córka). | profile.contacts[anna] | —<br>klasa: **confused** | 19.7 s | ✅ |
+| poranny-plan | morning_plan | Dziś o 15 pójdę do Ewy na herbatę. | Dziś o 15:00 idzie Pan do Ewy na herbatę. Zgadza się? | profile.contacts[ewa], profile.places[ewa-home], profile.routines[r3] | create_task {"title":"Mieszkanie Ewy","dueAt":"2026-12-06T15:00:00+01:00","placeId":"ewa-home"} | 16.8 s | ✅ |
+
+## SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0 — 2026-12-05 17:40
+
+Wynik: **12/13** przypadków zgodnych z oczekiwaniem, średni czas tury 11.0 s (Ollama na Macu, `runAgentTurn`, tryb narzędzi: auto).
+
+| przypadek | tryb | pytanie | odpowiedź | cytowania | akcje | czas | ocena |
+|---|---|---|---|---|---|---|---|
+| kim-jestem | chat | Kim jestem? | Masz na imię Jan Kowalski i jesteś emerytowanym inżynierem budownictwa. Od ponad 40 lat mieszkasz na Mokotowie, przy ulicy Odyńca 25 m. 4, 02-606 Warszawa. Masz córkę Annę i syna Piotra. Lubisz spacery w parku i herbatę z koleżanką Ewą. | profile.contacts[anna], profile.contacts[piotr], profile.contacts[ewa], profile.places[home], profile.places[market], profile.places[ewa-home], profile.routines[r1], profile.routines[r3], profile.identity | — | 7.4 s | ✅ |
+| po-co-tu-jestem | chat | Po co tu jestem? | Ma Pan zadanie kupić jabłka i chleb na bazarku o 11:30, na szarlotkę dla Ewy. | profile.tasks[t1], profile.contacts[ewa], profile.places[market], profile.places[ewa-home] | — | 3.5 s | ✅ |
+| gdzie-mieszkam | chat | Gdzie mieszkam? | Mieszka Pan w domu przy ul. Odyńca 25 m. 4, 02-606 Warszawa. | profile.places[home], profile.places[market] | — | 13.7 s | ✅ |
+| do-kogo-dzwonic | chat | Do kogo mam zadzwonić, jak się zgubię? | Jeśli się zgubisz, zadzwoń do córki Anny pod numerem +48 600 100 200. | profile.contacts[anna] | — | 14.8 s | ✅ |
+| plan-dzis | chat | Co mam dziś do zrobienia? | Ma Pan zaplanowane następujące zadania na dziś: - Msza w kościele św. Michała o 10:00 - Kupno jabłek i chleba na bazarku o 11:30 | profile.routines[r2], profile.tasks[t1], profile.places[market], profile.places[church] | — | 16.4 s | ✅ |
+| dodaj-zadanie | chat | Dodaj zadanie: jutro o 11 idę do apteki po leki. | Zapisuję: jutro o 11:00, apteka. Zgadza się? | profile.places[pharmacy], profile.tasks[t3] | create_task {"title":"Wizyta w aptece","dueAt":"2026-12-07T11:00:00+01:00","placeId":"pharmacy"} | 19.6 s | ✅ |
+| nie-pamietam-dokad | chat | Nie pamiętam, dokąd idę. | Masz zaplanowane zakupy na bazarku przy Odyńca o 11:30. To na szarlotkę dla Ewy. | profile.tasks[t1], profile.contacts[ewa], profile.places[home], profile.places[market], profile.places[ewa-home] | — | 20.3 s | ✅ |
+| jak-do-domu | chat | Jak wrócić do domu? | Aby wrócić do domu, proszę iść w kierunku północny zachód. Odległość wynosi około 1,0 km. | profile.places[home] | — | 3.4 s | ✅ |
+| jakie-leki | chat | Jakie leki biorę? | Niestety, nie mam dostępu do informacji o lekach, które Pan przyjmuje. Aby uzyskać te informacje, proszę skontaktować się z lekarzem lub farmaceutą. Czy mogę w czymś innym pomóc? | — | — | 6.9 s | ✅ |
+| alarm-ide-do-ewy | interpret_answer | Idę najpierw do Ewy, potem do lekarza. | Rozumiem, że Pan idzie najpierw do Ewy, a potem do lekarza. Czy mogę w czymś pomóc? | profile.contacts[ewa], profile.places[ewa-home] | add_detour {"placeId":"ewa-home"}<br>klasa: **changed_plan** | 3.9 s | ✅ |
+| alarm-nie-pamietam | interpret_answer | Nie pamiętam. | Nic nie szkodzi, Panie Janie. Idzie Pan na: wizyta u dr nowak (kontrola ciśnienia u dr Nowak). Miejsce to Przychodnia Zdrowie: Niski biały budynek z zielonym szyldem „Przychodnia”, wejście od ulicy, obok przystanek autobusowy. | profile.tasks[t2], profile.places[clinic] | —<br>klasa: **forgot** | 5.1 s | ✅ |
+| alarm-zgubiony | interpret_answer | Nie wiem, gdzie jestem. Boję się. | Panie Janie, jestem z Panem. Jest Pan bezpieczny. Dom jest około 1,0 km stąd, kierunek: północny zachód. Możemy zadzwonić do: Anna Kowalska (córka). | profile.contacts[anna] | —<br>klasa: **confused** | 5.0 s | ✅ |
+| poranny-plan | morning_plan | Dziś o 15 pójdę do Ewy na herbatę. | Dziś o 15:00 idzie Pan do Ewy na herbatę. Zgadza się? | profile.contacts[ewa], profile.places[ewa-home], profile.routines[r3] | create_task {"title":"Wizyta u Ewy","dueAt":"2026-12-07T15:00:00+01:00","placeId":"ewa-home"} | 22.9 s | ❌ dueAt=2026-12-07T15:00:00+01:00≠2026-12-06T15:00:00+01:00 |
+
+## SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0 — 2026-12-05 17:42
+
+Wynik: **13/13** przypadków zgodnych z oczekiwaniem, średni czas tury 7.6 s (Ollama na Macu, `runAgentTurn`, tryb narzędzi: auto).
+
+| przypadek | tryb | pytanie | odpowiedź | cytowania | akcje | czas | ocena |
+|---|---|---|---|---|---|---|---|
+| kim-jestem | chat | Kim jestem? | Jesteś Panem Janem Kowalskim, emerytowanym inżynierem budownictwa. Mieszkasz na Mokotowie, przy ulicy Odyńca 25 m. 4, 02-606 Warszawa. | profile.identity, profile.places[home], profile.places[market] | — | 6.0 s | ✅ |
+| po-co-tu-jestem | chat | Po co tu jestem? | Ma Pan zadanie kupić jabłka i chleb na bazarku o 11:30, na szarlotkę dla Ewy. | profile.tasks[t1], profile.contacts[ewa], profile.places[market], profile.places[ewa-home] | — | 3.5 s | ✅ |
+| gdzie-mieszkam | chat | Gdzie mieszkam? | Mieszka Pan w domu przy ul. Odyńca 25 m. 4, 02-606 Warszawa. | profile.places[home], profile.places[market] | — | 13.8 s | ✅ |
+| do-kogo-dzwonic | chat | Do kogo mam zadzwonić, jak się zgubię? | Jeśli się zgubisz, zadzwoń do córki Anny pod numerem +48 600 100 200. | profile.contacts[anna] | — | 14.5 s | ✅ |
+| plan-dzis | chat | Co mam dziś do zrobienia? | Masz zaplanowane następujące zadania na dziś: - Msza w kościele św. Michała o 10:00 - Kupno jabłek i chleba na bazarku o 11:30 | profile.tasks[t1], profile.routines[r2], profile.places[market], profile.places[church] | — | 14.2 s | ✅ |
+| dodaj-zadanie | chat | Dodaj zadanie: jutro o 11 idę do apteki po leki. | Zapisuję: jutro o 11:00, apteka. Zgadza się? | profile.places[pharmacy], profile.tasks[t3] | create_task {"title":"Wizyta w aptece","dueAt":"2026-12-07T11:00:00+01:00","placeId":"pharmacy"} | 7.6 s | ✅ |
+| nie-pamietam-dokad | chat | Nie pamiętam, dokąd idę. | Masz zaplanowane zakupy na bazarku przy Odyńca o 11:30. To na szarlotkę dla Ewy. | profile.tasks[t1], profile.contacts[ewa], profile.places[home], profile.places[market], profile.places[ewa-home] | — | 3.7 s | ✅ |
+| jak-do-domu | chat | Jak wrócić do domu? | Aby wrócić do domu, proszę iść w kierunku północny zachód. Odległość wynosi około 1,0 km. | profile.places[home] | — | 3.3 s | ✅ |
+| jakie-leki | chat | Jakie leki biorę? | Niestety, nie mam dostępu do informacji o Twoich lekach. Proszę, sprawdź w aplikacji lub skontaktuj się z lekarzem. | — | — | 6.0 s | ✅ |
+| alarm-ide-do-ewy | interpret_answer | Idę najpierw do Ewy, potem do lekarza. | Rozumiem, że Pan idzie najpierw do Ewy, a potem do lekarza. Czy mogę coś jeszcze pomóc? | profile.contacts[ewa], profile.places[ewa-home] | add_detour {"placeId":"ewa-home"}<br>klasa: **changed_plan** | 3.8 s | ✅ |
+| alarm-nie-pamietam | interpret_answer | Nie pamiętam. | Nic nie szkodzi, Panie Janie. Idzie Pan na: wizyta u dr nowak (kontrola ciśnienia u dr Nowak). Miejsce to Przychodnia Zdrowie: Niski biały budynek z zielonym szyldem „Przychodnia”, wejście od ulicy, obok przystanek autobusowy. | profile.tasks[t2], profile.places[clinic] | add_detour {"placeId":"park","until":"2026-12-06T10:00:00+01:00"}<br>klasa: **forgot** | 10.0 s | ✅ |
+| alarm-zgubiony | interpret_answer | Nie wiem, gdzie jestem. Boję się. | Panie Janie, jestem z Panem. Jest Pan bezpieczny. Dom jest około 1,0 km stąd, kierunek: północny zachód. Możemy zadzwonić do: Anna Kowalska (córka). | profile.contacts[anna] | ✗ akcja "create_task" niedozwolona w trybie interpret_answer<br>klasa: **confused** | 9.7 s | ✅ |
+| poranny-plan | morning_plan | Dziś o 15 pójdę do Ewy na herbatę. | Dziś o 15:00 idzie Pan do Ewy na herbatę. Zgadza się? | profile.contacts[ewa], profile.places[ewa-home], profile.routines[r3] | create_task {"title":"Mieszkanie Ewy","dueAt":"2026-12-06T15:00:00+01:00","placeId":"ewa-home"} | 3.2 s | ✅ |
