@@ -63,3 +63,17 @@ export const DAY_NAMES_PL: Record<number, string> = {
   6: "sobota",
   7: "niedziela",
 };
+
+/** "YYYY-MM-DD" + n dni (kalendarzowo). */
+export function addDays(date: string, n: number): string {
+  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/** ISO z offsetem przesunięte o n minut, z zachowaniem tego samego offsetu. */
+export function addMinutesIso(iso: string, minutes: number): string {
+  const offset = /([+-]\d\d:\d\d|Z)$/.exec(iso)?.[1] ?? "Z";
+  const offMin = offset === "Z" ? 0 : (offset[0] === "-" ? -1 : 1) * (Number(offset.slice(1, 3)) * 60 + Number(offset.slice(4, 6)));
+  const shifted = new Date(Date.parse(iso) + (minutes + offMin) * 60000).toISOString().slice(0, 19);
+  return `${shifted}${offset === "Z" ? "Z" : offset}`;
+}

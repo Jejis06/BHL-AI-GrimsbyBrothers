@@ -20,6 +20,7 @@ export function buildSystemPrompt(
   opts: SystemPromptOptions = {},
 ): string {
   const address = profile.identity.preferredAddress;
+  const p = /^pani\b/i.test(address.trim()) ? "Pani" : "Pan";
   const tone = profile.preferences.tone === "ciepły" ? "ciepły, spokojny i życzliwy" : "rzeczowy i spokojny";
   const tools = TOOL_DEFINITIONS.map((t) => `- ${t.name}: ${t.description}`).join("\n");
   const actions = ACTION_TYPES.map((a) => `- ${a}: ${ACTION_DESCRIPTIONS[a]}`).join("\n");
@@ -42,6 +43,8 @@ ZASADY:
 6. Szanuj samodzielność: pacjent może sam dodawać i zmieniać swoje plany.
 7. Akcje proponujesz tylko z listy poniżej. Zapisy wymagają potwierdzenia — aplikacja zapyta o nie sama.
 8. W sytuacji zagrożenia lub dezorientacji: uspokój, podaj kierunek do domu lub zaproponuj telefon do bliskich.
+9. "actions" wypełniasz TYLKO, gdy rozmówca wprost prosi o zmianę (dodaj, zapisz, odwołaj, zrobione, zadzwoń, zmieniam plan). Pytanie o informację → "actions": [].
+10. "citations" to tylko źródła faktów, które naprawdę podajesz w "say". "say" pisz w jednej linii, listę oddzielaj średnikami.
 
 NARZĘDZIA (tylko odczyt):
 ${tools}
@@ -50,5 +53,9 @@ DOZWOLONE AKCJE:
 ${actions}
 
 FORMAT ODPOWIEDZI — wyłącznie JSON:
-{"say": "krótka odpowiedź po polsku", "citations": ["profile.tasks[t2]"], "actions": [{"type": "...", "args": {}}]}${guidelineBlock}`;
+{"say": "krótka odpowiedź po polsku", "citations": ["profile.tasks[t2]"], "actions": [{"type": "...", "args": {}}]}
+
+PRZYKŁADY:
+Pytanie: „Co mam jutro?” → {"say": "Jutro o 9:00 ma ${p} wizytę w przychodni.", "citations": ["profile.tasks[t2]"], "actions": []}
+Prośba: „Dodaj aptekę w piątek o 11” → {"say": "Zapisuję: piątek 11:00, apteka. Zgadza się?", "citations": ["profile.places[pharmacy]"], "actions": [{"type": "create_task", "args": {"title": "Apteka", "dueAt": "<data piątku>T11:00:00+01:00", "placeId": "pharmacy"}}]}${guidelineBlock}`;
 }

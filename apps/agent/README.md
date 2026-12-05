@@ -8,7 +8,7 @@ Proces Node, który mówi **ACP (Agent Client Protocol)** po stdio. Opiekun albo
 - Dziennik czarnej skrzynki leży w `data/logs/<profil>.events.jsonl` (tylko dopisywanie, poza gitem). Trafiają tam też `llm_call`, `tool_call` i `action_proposed`.
 - stdout to wyłącznie protokół. Wszystkie logi idą na stderr.
 
-> Tymczasowe adaptery: [src/turn.ts](src/turn.ts) (pętla agenta) i [src/applyAction.ts](src/applyAction.ts) (zapis). Gdy B2 doda `runAgentTurn` i `applyAction` do `@kotwica/core`, podmieniamy je na wersje z core.
+> Pętla agenta to `runAgentTurn` z `@kotwica/core` (ta sama co na telefonie), zapis to `validateAction` + `applyAction` z core. Agent dokłada tylko prompt trybu operatora ([src/prompt.ts](src/prompt.ts)), dziennik jako narzędzie `get_event_log` i I/O plików ([src/store.ts](src/store.ts)).
 
 ## 1. Model: Ollama + Bielik 4.5B
 
@@ -66,6 +66,7 @@ Ostatnie polecenie testuje ścieżkę „Odrzuć”.
 | `KOTWICA_PROFILE` | `data/profiles/jan-kowalski.json` | profil (agent zapisuje do niego po zgodzie) |
 | `KOTWICA_LOG` | `data/logs/<profil>.events.jsonl` | dziennik zdarzeń |
 | `KOTWICA_NOW` | teraz | stały „teraz” (ISO z offsetem) na demo |
+| `KOTWICA_TOOLS` | auto | `0` = model bez tool calls, od razu tryb prefetch (oszczędza jedno zapytanie) |
 
 ## 3. JetBrains Air
 
