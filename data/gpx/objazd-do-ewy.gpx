@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Kotwica make-gpx.mjs" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><name>objazd-do-ewy</name><desc>Dom → mieszkanie Ewy (Narbutta 40). Oczekiwane: T2 względem przychodni, odpowiedź changed_plan → add_detour, monitoring przestawiony.</desc></metadata>
+  <trk><name>objazd-do-ewy</name><trkseg>
+      <trkpt lat="52.197950" lon="21.012150"><time>2026-12-07T07:35:00.000Z</time></trkpt>
+      <trkpt lat="52.198269" lon="21.012194"><time>2026-12-07T07:35:30.000Z</time></trkpt>
+      <trkpt lat="52.198588" lon="21.012237"><time>2026-12-07T07:36:00.000Z</time></trkpt>
+      <trkpt lat="52.198906" lon="21.012281"><time>2026-12-07T07:36:30.000Z</time></trkpt>
+      <trkpt lat="52.199225" lon="21.012325"><time>2026-12-07T07:37:00.000Z</time></trkpt>
+      <trkpt lat="52.199544" lon="21.012369"><time>2026-12-07T07:37:30.000Z</time></trkpt>
+      <trkpt lat="52.199862" lon="21.012412"><time>2026-12-07T07:38:00.000Z</time></trkpt>
+      <trkpt lat="52.200181" lon="21.012456"><time>2026-12-07T07:38:30.000Z</time></trkpt>
+      <trkpt lat="52.200500" lon="21.012500"><time>2026-12-07T07:39:00.000Z</time></trkpt>
+      <trkpt lat="52.200800" lon="21.012350"><time>2026-12-07T07:39:30.000Z</time></trkpt>
+      <trkpt lat="52.201100" lon="21.012200"><time>2026-12-07T07:40:00.000Z</time></trkpt>
+      <trkpt lat="52.201400" lon="21.012050"><time>2026-12-07T07:40:30.000Z</time></trkpt>
+      <trkpt lat="52.201700" lon="21.011900"><time>2026-12-07T07:41:00.000Z</time></trkpt>
+      <trkpt lat="52.202000" lon="21.011750"><time>2026-12-07T07:41:30.000Z</time></trkpt>
+      <trkpt lat="52.202300" lon="21.011600"><time>2026-12-07T07:42:00.000Z</time></trkpt>
+      <trkpt lat="52.202600" lon="21.011450"><time>2026-12-07T07:42:30.000Z</time></trkpt>
+      <trkpt lat="52.202900" lon="21.011300"><time>2026-12-07T07:43:00.000Z</time></trkpt>
+      <trkpt lat="52.203200" lon="21.011150"><time>2026-12-07T07:43:30.000Z</time></trkpt>
+      <trkpt lat="52.203500" lon="21.011000"><time>2026-12-07T07:44:00.000Z</time></trkpt>
+      <trkpt lat="52.203812" lon="21.010875"><time>2026-12-07T07:44:30.000Z</time></trkpt>
+      <trkpt lat="52.204125" lon="21.010750"><time>2026-12-07T07:45:00.000Z</time></trkpt>
+      <trkpt lat="52.204437" lon="21.010625"><time>2026-12-07T07:45:30.000Z</time></trkpt>
+      <trkpt lat="52.204750" lon="21.010500"><time>2026-12-07T07:46:00.000Z</time></trkpt>
+      <trkpt lat="52.205063" lon="21.010375"><time>2026-12-07T07:46:30.000Z</time></trkpt>
+      <trkpt lat="52.205375" lon="21.010250"><time>2026-12-07T07:47:00.000Z</time></trkpt>
+      <trkpt lat="52.205688" lon="21.010125"><time>2026-12-07T07:47:30.000Z</time></trkpt>
+      <trkpt lat="52.206000" lon="21.010000"><time>2026-12-07T07:48:00.000Z</time></trkpt>
+      <trkpt lat="52.206120" lon="21.009680"><time>2026-12-07T07:48:30.000Z</time></trkpt>
+  </trkseg></trk>
+</gpx>

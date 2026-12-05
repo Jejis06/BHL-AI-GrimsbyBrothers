@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Kotwica make-gpx.mjs" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><name>t2-zla-strona</name><desc>Dom → w stronę przychodni, potem skręt na południe (oddalanie się od celu). Oczekiwane: T2 → L1 → (Nie) → L2.</desc></metadata>
+  <trk><name>t2-zla-strona</name><trkseg>
+      <trkpt lat="52.197950" lon="21.012150"><time>2026-12-07T07:35:00.000Z</time></trkpt>
+      <trkpt lat="52.198160" lon="21.011720"><time>2026-12-07T07:35:30.000Z</time></trkpt>
+      <trkpt lat="52.198370" lon="21.011290"><time>2026-12-07T07:36:00.000Z</time></trkpt>
+      <trkpt lat="52.198580" lon="21.010860"><time>2026-12-07T07:36:30.000Z</time></trkpt>
+      <trkpt lat="52.198790" lon="21.010430"><time>2026-12-07T07:37:00.000Z</time></trkpt>
+      <trkpt lat="52.199000" lon="21.010000"><time>2026-12-07T07:37:30.000Z</time></trkpt>
+      <trkpt lat="52.198686" lon="21.009886"><time>2026-12-07T07:38:00.000Z</time></trkpt>
+      <trkpt lat="52.198371" lon="21.009771"><time>2026-12-07T07:38:30.000Z</time></trkpt>
+      <trkpt lat="52.198057" lon="21.009657"><time>2026-12-07T07:39:00.000Z</time></trkpt>
+      <trkpt lat="52.197743" lon="21.009543"><time>2026-12-07T07:39:30.000Z</time></trkpt>
+      <trkpt lat="52.197429" lon="21.009429"><time>2026-12-07T07:40:00.000Z</time></trkpt>
+      <trkpt lat="52.197114" lon="21.009314"><time>2026-12-07T07:40:30.000Z</time></trkpt>
+      <trkpt lat="52.196800" lon="21.009200"><time>2026-12-07T07:41:00.000Z</time></trkpt>
+      <trkpt lat="52.196500" lon="21.009318"><time>2026-12-07T07:41:30.000Z</time></trkpt>
+      <trkpt lat="52.196200" lon="21.009436"><time>2026-12-07T07:42:00.000Z</time></trkpt>
+      <trkpt lat="52.195900" lon="21.009555"><time>2026-12-07T07:42:30.000Z</time></trkpt>
+      <trkpt lat="52.195600" lon="21.009673"><time>2026-12-07T07:43:00.000Z</time></trkpt>
+      <trkpt lat="52.195300" lon="21.009791"><time>2026-12-07T07:43:30.000Z</time></trkpt>
+      <trkpt lat="52.195000" lon="21.009909"><time>2026-12-07T07:44:00.000Z</time></trkpt>
+      <trkpt lat="52.194700" lon="21.010027"><time>2026-12-07T07:44:30.000Z</time></trkpt>
+      <trkpt lat="52.194400" lon="21.010145"><time>2026-12-07T07:45:00.000Z</time></trkpt>
+      <trkpt lat="52.194100" lon="21.010264"><time>2026-12-07T07:45:30.000Z</time></trkpt>
+      <trkpt lat="52.193800" lon="21.010382"><time>2026-12-07T07:46:00.000Z</time></trkpt>
+      <trkpt lat="52.193500" lon="21.010500"><time>2026-12-07T07:46:30.000Z</time></trkpt>
+      <trkpt lat="52.193200" lon="21.010700"><time>2026-12-07T07:47:00.000Z</time></trkpt>
+      <trkpt lat="52.192900" lon="21.010900"><time>2026-12-07T07:47:30.000Z</time></trkpt>
+      <trkpt lat="52.192600" lon="21.011100"><time>2026-12-07T07:48:00.000Z</time></trkpt>
+      <trkpt lat="52.192300" lon="21.011300"><time>2026-12-07T07:48:30.000Z</time></trkpt>
+      <trkpt lat="52.192000" lon="21.011500"><time>2026-12-07T07:49:00.000Z</time></trkpt>
+      <trkpt lat="52.191700" lon="21.011700"><time>2026-12-07T07:49:30.000Z</time></trkpt>
+      <trkpt lat="52.191400" lon="21.011900"><time>2026-12-07T07:50:00.000Z</time></trkpt>
+      <trkpt lat="52.191100" lon="21.012100"><time>2026-12-07T07:50:30.000Z</time></trkpt>
+      <trkpt lat="52.190800" lon="21.012300"><time>2026-12-07T07:51:00.000Z</time></trkpt>
+      <trkpt lat="52.190500" lon="21.012500"><time>2026-12-07T07:51:30.000Z</time></trkpt>
+      <trkpt lat="52.190188" lon="21.012687"><time>2026-12-07T07:52:00.000Z</time></trkpt>
+      <trkpt lat="52.189875" lon="21.012875"><time>2026-12-07T07:52:30.000Z</time></trkpt>
+      <trkpt lat="52.189563" lon="21.013063"><time>2026-12-07T07:53:00.000Z</time></trkpt>
+      <trkpt lat="52.189250" lon="21.013250"><time>2026-12-07T07:53:30.000Z</time></trkpt>
+      <trkpt lat="52.188938" lon="21.013437"><time>2026-12-07T07:54:00.000Z</time></trkpt>
+      <trkpt lat="52.188625" lon="21.013625"><time>2026-12-07T07:54:30.000Z</time></trkpt>
+      <trkpt lat="52.188313" lon="21.013813"><time>2026-12-07T07:55:00.000Z</time></trkpt>
+      <trkpt lat="52.188000" lon="21.014000"><time>2026-12-07T07:55:30.000Z</time></trkpt>
+  </trkseg></trk>
+</gpx>
