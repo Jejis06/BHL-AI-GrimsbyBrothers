@@ -1,9 +1,27 @@
 {
   "name": "@kotwica/panel",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "description": "Panel opiekuna — placeholder (B4, Lovable/Vite)",
+  "description": "Panel opiekuna Kotwicy (Vite + React): profil, dziennik zdarzeń, parowanie QR",
+  "type": "module",
   "scripts": {
-    "dev": "node -e \"console.log('panel opiekuna – B4, Lovable/Vite (jeszcze nie zaimplementowany)')\""
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kotwica/core": "*",
+    "qrcode": "^1.5.4",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.1"
   }
 }
