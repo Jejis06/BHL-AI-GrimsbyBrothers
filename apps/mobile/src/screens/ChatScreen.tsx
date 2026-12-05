@@ -8,6 +8,7 @@ import { BigButton, ConfirmCard } from "../patient/components";
 import { patientStyles, pc } from "../patient/style";
 import { citationsText, currentContext } from "../patient/templates";
 import { declineAction, executeAction } from "../patient/actions";
+import { isContentless, isEcho, LOCAL_PROMPT_OPTIONS } from "../llm/quality";
 
 interface Bubble {
   id: number;
@@ -46,14 +47,25 @@ export function ChatScreen() {
     try {
       const provider = await resolveChatProvider();
       const { profile: p, events } = getAppState();
+      const local = provider.id === "local";
       const res = await runAgentTurn(provider, p, currentContext(), history.current.slice(-HISTORY_LIMIT), text, {
         mode: "chat",
         toolStrategy: toolStrategyFor(provider),
         channel: "mobile",
-        eventLog: events.slice(-50),
+        // Model w telefonie: krótszy prompt (prefill to większość czasu odpowiedzi).
+        ...(local ? LOCAL_PROMPT_OPTIONS : { eventLog: events.slice(-50) }),
       });
-      history.current = res.history;
+      // Historia tylko z wypowiedzi (bez wklejonych wyników narzędzi), żeby prompt nie rósł z każdą turą.
+      history.current = res.history.filter((m) => (m.role === "user" || m.role === "assistant") && !m.toolCalls?.length);
       appendEvents(res.events);
+      // Mały model potrafi odbić pytanie albo zwrócić pusty tekst — pacjent tego nie słyszy.
+      if (isEcho(res.response.say, text) || isContentless(res.response.say)) {
+        appendEvents([createEvent("llm_call", { provider: provider.id, latencyMs: 0, rejected: "echo_or_empty", say: res.response.say, channel: "mobile" })]);
+        const msg = `${p.identity.preferredAddress}, nie zrozumiałem pytania. Proszę zapytać inaczej albo wybrać kafelek na ekranie Start.`;
+        push({ role: "agent", text: msg, meta: `${PROVIDER_LABEL[provider.id]} · odpowiedź odrzucona` });
+        say(msg);
+        return;
+      }
       const secs = res.events.find((e) => e.type === "llm_call")?.payload as { latencyMs?: number } | undefined;
       push({
         role: "agent",
