@@ -9,7 +9,7 @@ import { DEFAULT_GUIDELINES } from "../rag";
 import { PatientAnswerClassSchema, honorific, type PatientAnswerClass } from "../escalation";
 import { buildSystemPrompt } from "../prompts";
 import { createEvent } from "../log";
-import { DAY_NAMES_PL, addDays, isoDayOfWeek, localDate, localTime } from "../time";
+import { DAY_NAMES_PL, addDays, dateFromText, isoDayOfWeek, localDate, localTime, timesFromText } from "../time";
 import { normalizePl } from "../text";
 
 /** Odpowiedź agenta wymuszona schematem JSON (SPEC §4). */
@@ -362,6 +362,30 @@ export function interpretTemplate(profile: Profile, context: AgentContext, c: "f
   };
 }
 
+/**
+ * Daty w create_task liczy kod, nie model: gdy wypowiedź wskazuje dzień („jutro”, „w czwartek”, „10.12”),
+ * data dueAt jest nadpisywana; gdy jest jedna godzina i jedno zadanie — także godzina.
+ * Bielik potrafił zapisać „w czwartek” jako poniedziałek.
+ * @param defaultDate data, gdy wypowiedź nie wskazuje dnia (plan poranka = dziś); null = zostaw datę modelu.
+ */
+export function normalizeTaskDates(actions: readonly unknown[], userText: string, now: string, defaultDate: string | null = null): unknown[] {
+  const date = dateFromText(userText, now) ?? defaultDate;
+  const times = timesFromText(userText);
+  const offset = /([+-]\d\d:\d\d|Z)$/.exec(now)?.[1] ?? "+01:00";
+  const tasks = actions.filter((a) => (a as { type?: unknown })?.type === "create_task").length;
+  return actions.map((a) => {
+    const o = a as { type?: unknown; args?: Record<string, unknown> };
+    if (o?.type !== "create_task" || !o.args) return a;
+    const cur = typeof o.args.dueAt === "string" ? o.args.dueAt : "";
+    const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(cur);
+    const d = date ?? m?.[1];
+    const t = tasks === 1 && times.length === 1 ? times[0] : m?.[2];
+    if (!d || !t) return a;
+    const dueAt = `${d}T${t}:00${offset}`;
+    return dueAt === cur ? a : { ...o, args: { ...o.args, dueAt } };
+  });
+}
+
 // ---------- pętla agenta ----------
 
 /**
@@ -394,7 +418,9 @@ export async function runAgentTurn(
 
   const extraTools: AgentExtraTool[] = [...(options.extraTools ?? [])];
   if (options.eventLog && !extraTools.some((t) => t.spec.name === "get_event_log")) {
-    extraTools.push(eventLogTool(options.eventLog, { prefetch: mode === "daily_summary" }));
+    // dziennik dokładamy z góry w kronikarzu i gdy pytanie jest o dziennik/alarmy (bez tego model zgaduje „brak alarmów”)
+    const aboutLog = /dziennik|alarm|zdarzen|eskalac|czarn/.test(normalizePl(userText));
+    extraTools.push(eventLogTool(options.eventLog, { prefetch: mode === "daily_summary" || aboutLog }));
   }
   const tools: LLMToolSpec[] = [...toolSpecsForLLM(), ...extraTools.map((t) => t.spec)];
   const responseSchema = mode === "interpret_answer" ? INTERPRET_RESPONSE_JSON_SCHEMA : AGENT_RESPONSE_LOOSE_JSON_SCHEMA;
@@ -573,15 +599,7 @@ export async function runAgentTurn(
     }
     ev("patient_answer", { text: userText, classification });
   }
-  if (mode === "morning_plan" && !/(jutro|pojutrze|poniedzial|wtorek|srod|czwart|piat|sobot|niedziel)/.test(normalizePl(userText))) {
-    // plan poranka dotyczy dziś — model czasem wstawia jutrzejszą datę; godzina zostaje
-    const today = localDate(context.now);
-    rawActions = rawActions.map((a) => {
-      const o = a as { type?: unknown; args?: Record<string, unknown> };
-      if (o?.type !== "create_task" || typeof o.args?.dueAt !== "string" || o.args.dueAt.slice(0, 10) === today) return a;
-      return { ...o, args: { ...o.args, dueAt: `${today}${o.args.dueAt.slice(10)}` } };
-    });
-  }
+  rawActions = normalizeTaskDates(rawActions, userText, context.now, mode === "morning_plan" ? localDate(context.now) : null);
   if (mode === "morning_plan" && !rawActions.some((a) => validateAction(a, profile, { now: context.now, actor }).ok)) {
     rawActions = [...rawActions, ...extractPlanHeuristic(userText, profile, context.now)];
   }
@@ -659,8 +677,12 @@ export function sanitizeCitations(
   const mentioned = new Set([...inferred, ...referenced]);
   const kept = [...new Set(citations.map((c) => c.trim()))]
     .filter((c) => used.has(c) || isKnownSource(c, profile))
-    .filter((c) => !ENTITY_SOURCE.test(c) || mentioned.has(c));
-  const out = [...new Set([...kept, ...inferred])];
+    .filter((c) => !ENTITY_SOURCE.test(c) || mentioned.has(c))
+    // sama nazwa kolekcji („profile.places”) nie jest źródłem faktu
+    .filter((c) => !/^profile\.(contacts|places|routines|tasks)$/.test(c));
+  // odpowiedź o dzienniku → źródłem jest dziennik
+  const logSources = /dziennik|alarm|zdarzen|eskalac/.test(normalizePl(say)) ? [...used].filter((u) => u.startsWith("log.events")) : [];
+  const out = [...new Set([...kept, ...inferred, ...(kept.some((k) => k.startsWith("log.events")) ? [] : logSources.slice(0, 10))])];
   if (out.length === 0 && strategy === "native" && used.size > 0 && used.size <= 8) return [...used];
   return out;
 }
