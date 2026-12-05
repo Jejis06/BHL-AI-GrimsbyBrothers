@@ -1,5 +1,6 @@
 import { Linking } from "react-native";
-import { applyAction, createEvent, toLocalIso, type Action } from "@kotwica/core";
+import { applyAction, createEvent, type Action } from "@kotwica/core";
+import { nowIso } from "../clock";
 import { appendEvents, getAppState, setProfile } from "../store/appStore";
 import { say } from "../tts";
 
@@ -8,7 +9,7 @@ import { say } from "../tts";
  * Walidacja i zapis profilu: applyAction z core. Tu tylko efekty platformowe (telefon, TTS).
  */
 export async function executeAction(action: Action): Promise<{ ok: boolean; message: string }> {
-  const now = toLocalIso(new Date());
+  const now = nowIso();
   const { profile } = getAppState();
   const res = applyAction(profile, action, { now, actor: "patient" });
   appendEvents(res.events);
@@ -41,5 +42,5 @@ export async function executeAction(action: Action): Promise<{ ok: boolean; mess
 
 /** Użytkownik odpowiedział „NIE” na pytanie o potwierdzenie. */
 export function declineAction(action: Action): void {
-  appendEvents([createEvent("action_rejected", { action, reason: "declined_by_patient", by: "patient" })]);
+  appendEvents([createEvent("action_rejected", { action, reason: "declined_by_patient", by: "patient" }, { now: nowIso() })]);
 }

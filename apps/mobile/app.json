@@ -42,6 +42,22 @@
             "deploymentTarget": "16.4"
           }
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Kotwica sprawdza, czy jest Pan w znanym miejscu i czy idzie Pan do celu. Dzięki temu może pomóc wrócić do domu.",
+          "locationWhenInUsePermission": "Kotwica pokazuje drogę do domu i do celu.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
       ]
     ]
   }

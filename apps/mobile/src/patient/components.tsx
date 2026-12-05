@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
-import { confirmationPrompt, toLocalIso, type Action } from "@kotwica/core";
+import { confirmationPrompt, type Action } from "@kotwica/core";
+import { nowIso } from "../clock";
 import { useAppState } from "../store/appStore";
 import { say } from "../tts";
 import { pc, type PatientStyles } from "./style";
@@ -25,7 +26,7 @@ export function BigButton(props: { s: PatientStyles; title: string; onPress: () 
  */
 export function ConfirmCard(props: { s: PatientStyles; action: Action; onYes: () => void; onNo: () => void }) {
   const { profile } = useAppState();
-  const text = confirmationPrompt(profile, props.action, toLocalIso(new Date()));
+  const text = confirmationPrompt(profile, props.action, nowIso());
   useEffect(() => {
     say(text);
   }, [text]);

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Switch, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import { createEvent, runAgentTurn, type Action, type ChatMessage } from "@kotwica/core";
+import { nowIso } from "../clock";
 import { appendEvents, getAppState, updateSettings, useAppState } from "../store/appStore";
 import { resolveChatProvider, toolStrategyFor, PROVIDER_LABEL } from "../llm/chatProvider";
 import { say, stopSpeaking } from "../tts";
@@ -43,7 +44,7 @@ export function ChatScreen() {
     stopSpeaking();
     push({ role: "user", text });
     setBusy(true);
-    appendEvents([createEvent("patient_answer", { text, channel: "mobile" })]);
+    appendEvents([createEvent("patient_answer", { text, channel: "mobile" }, { now: nowIso() })]);
     try {
       const provider = await resolveChatProvider();
       const { profile: p, events } = getAppState();
@@ -60,7 +61,7 @@ export function ChatScreen() {
       appendEvents(res.events);
       // Mały model potrafi odbić pytanie albo zwrócić pusty tekst — pacjent tego nie słyszy.
       if (isEcho(res.response.say, text) || isContentless(res.response.say)) {
-        appendEvents([createEvent("llm_call", { provider: provider.id, latencyMs: 0, rejected: "echo_or_empty", say: res.response.say, channel: "mobile" })]);
+        appendEvents([createEvent("llm_call", { provider: provider.id, latencyMs: 0, rejected: "echo_or_empty", say: res.response.say, channel: "mobile" }, { now: nowIso() })]);
         const msg = `${p.identity.preferredAddress}, nie zrozumiałem pytania. Proszę zapytać inaczej albo wybrać kafelek na ekranie Start.`;
         push({ role: "agent", text: msg, meta: `${PROVIDER_LABEL[provider.id]} · odpowiedź odrzucona` });
         say(msg);
@@ -85,7 +86,7 @@ export function ChatScreen() {
       setQueue((q) => [...q, ...toConfirm]);
     } catch (e) {
       // Nie straszymy pacjenta komunikatem technicznym; szczegóły w dzienniku.
-      appendEvents([createEvent("llm_call", { provider: "unknown", latencyMs: 0, error: e instanceof Error ? e.message : String(e), channel: "mobile" })]);
+      appendEvents([createEvent("llm_call", { provider: "unknown", latencyMs: 0, error: e instanceof Error ? e.message : String(e), channel: "mobile" }, { now: nowIso() })]);
       const first = profile.contacts[0];
       const msg = first ? `Nie udało mi się teraz odpowiedzieć. Możemy zadzwonić do: ${first.name}.` : "Nie udało mi się teraz odpowiedzieć.";
       push({ role: "agent", text: msg });

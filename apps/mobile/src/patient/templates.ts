@@ -8,10 +8,11 @@ import {
   getTodayPlan,
   honorific,
   localTime,
-  toLocalIso,
   type AgentContext,
   type Profile,
 } from "@kotwica/core";
+import { nowIso } from "../clock";
+import { getLastLocation } from "../monitoring/locationStore";
 
 /**
  * Kafelki ekranu głównego działają BEZ LLM (SPEC §5 „Fallback bez modelu”):
@@ -23,9 +24,9 @@ export interface TileAnswer {
   source: string[];
 }
 
-/** Bieżący kontekst dla narzędzi i agenta. Lokalizacja dojdzie w A3 (geofence). */
+/** Bieżący kontekst dla narzędzi i agenta: zegar aplikacji + ostatnia lokalizacja (GPS albo symulacja DEV). */
 export function currentContext(): AgentContext {
-  return { now: toLocalIso(new Date()), location: null };
+  return { now: nowIso(), location: getLastLocation() };
 }
 
 /** Zdanie z jedną kropką na końcu (opisy w profilu bywają już zakończone kropką). */

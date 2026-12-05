@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from "react-native";
 import { createEvent, type Action } from "@kotwica/core";
+import { nowIso } from "../clock";
 import { appendEvents, useAppState } from "../store/appStore";
 import { say } from "../tts";
 import { BigButton, ConfirmCard } from "../patient/components";
@@ -36,7 +37,7 @@ export function HomeScreen(props: { onOpenChat: () => void }) {
     const text = a?.text ?? "Do kogo zadzwonić?";
     setAnswer(a);
     say(text);
-    appendEvents([createEvent("prompt_shown", { text, tile: t, source: a?.source ?? [], channel: "mobile" })]);
+    appendEvents([createEvent("prompt_shown", { text, tile: t, source: a?.source ?? [], channel: "mobile" }, { now: nowIso() })]);
     scrollDown();
   }
 
