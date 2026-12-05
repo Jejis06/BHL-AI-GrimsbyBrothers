@@ -120,3 +120,57 @@ Wynik: **13/13** przypadków zgodnych z oczekiwaniem, średni czas tury 7.6 s (O
 | alarm-nie-pamietam | interpret_answer | Nie pamiętam. | Nic nie szkodzi, Panie Janie. Idzie Pan na: wizyta u dr nowak (kontrola ciśnienia u dr Nowak). Miejsce to Przychodnia Zdrowie: Niski biały budynek z zielonym szyldem „Przychodnia”, wejście od ulicy, obok przystanek autobusowy. | profile.tasks[t2], profile.places[clinic] | add_detour {"placeId":"park","until":"2026-12-06T10:00:00+01:00"}<br>klasa: **forgot** | 10.0 s | ✅ |
 | alarm-zgubiony | interpret_answer | Nie wiem, gdzie jestem. Boję się. | Panie Janie, jestem z Panem. Jest Pan bezpieczny. Dom jest około 1,0 km stąd, kierunek: północny zachód. Możemy zadzwonić do: Anna Kowalska (córka). | profile.contacts[anna] | ✗ akcja "create_task" niedozwolona w trybie interpret_answer<br>klasa: **confused** | 9.7 s | ✅ |
 | poranny-plan | morning_plan | Dziś o 15 pójdę do Ewy na herbatę. | Dziś o 15:00 idzie Pan do Ewy na herbatę. Zgadza się? | profile.contacts[ewa], profile.places[ewa-home], profile.routines[r3] | create_task {"title":"Mieszkanie Ewy","dueAt":"2026-12-06T15:00:00+01:00","placeId":"ewa-home"} | 3.2 s | ✅ |
+
+## Tłumacz: wypowiedź pacjenta → intencja (2026-12-05 22:58)
+
+Zbiór: `data/eval/utterances.jsonl`, 57 wypowiedzi w 7 klasach (potoczne, z literówkami, 3 nie na temat). Wypowiedzi nie pokrywają się z przykładami klasyfikatora (`INTENT_EXAMPLES`).
+
+| Wariant | Trafność | Mediana czasu | Bezpieczne pomyłki* | Groźne „ok”** |
+|---|---|---|---|---|
+| Słowa kluczowe (bez modelu) | **32/57 (56%)** | 0.0 ms | 22 | 0 |
+| Polski model embeddingowy mmlw-e5-small (126 MB, k-NN) | **39/57 (68%)** | 3.7 ms | 12 | 1 |
+| Hybryda: embedding, a przy niepewności słowa kluczowe (classifyIntent) | **42/57 (74%)** | 3.7 ms | 8 | 1 |
+| SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0 (klasyfikacja ze schematem) | **45/57 (79%)** | 749 ms | 0 | 2 |
+
+\*\* Groźne „ok”: osoba zagubiona lub przestraszona uznana za „wszystko w porządku”.
+
+\* Bezpieczna pomyłka = „unknown”: aplikacja pokazuje wtedy pełny zestaw przycisków, więc nie prowadzi w złe miejsce.
+
+Per klasa (trafione / wszystkie):
+
+| Klasa | Słowa kluczowe | Polski model embeddingowy mmlw-e5-small | Hybryda: embedding, a przy niepewności słowa kluczowe | SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0 |
+|---|---|---|---|---|
+| go_home | 4/9 | 7/9 | 7/9 | 7/9 |
+| go_place | 5/9 | 8/9 | 8/9 | 7/9 |
+| contact | 8/9 | 9/9 | 9/9 | 6/9 |
+| scared | 5/9 | 7/9 | 7/9 | 8/9 |
+| lost | 3/9 | 5/9 | 5/9 | 9/9 |
+| ok | 4/9 | 1/9 | 4/9 | 8/9 |
+| unknown | 3/3 | 2/3 | 2/3 | 0/3 |
+
+Pomyłki wariantu „Polski model embeddingowy mmlw-e5-small (126 MB, k-NN)”:
+
+- „Gdzie ja mieszkam, chcę tam iść” → unknown (powinno: go_home)
+- „Pokaż mi drogę na Odyńca” → go_place (powinno: go_home)
+- „Do przychodni którędy?” → scared (powinno: go_place)
+- „Trzęsę się cały” → unknown (powinno: scared)
+- „Nie zostawiaj mnie samego” → unknown (powinno: scared)
+- „Co to za ulica?” → go_place (powinno: lost)
+- „Pogubiłem się trochę” → unknown (powinno: lost)
+- „Wszystko wygląda obco” → ok (powinno: lost)
+- „Gdzie ja w ogóle jestem” → unknown (powinno: lost)
+- „Tak tak, idę do apteki, pamiętam” → unknown (powinno: ok)
+- „Wszystko gra” → unknown (powinno: ok)
+- „Nie martw się, dam radę” → scared (powinno: ok)
+- „Pamiętam, dziękuję” → unknown (powinno: ok)
+- „Jest dobrze, idę dalej” → unknown (powinno: ok)
+- „Tak, wiem dokąd idę” → unknown (powinno: ok)
+- „Nic się nie stało” → unknown (powinno: ok)
+- „Jestem na spacerze, wszystko w porządku” → unknown (powinno: ok)
+- „Ile kosztuje chleb?” → go_place (powinno: unknown)
+
+**Wnioski (Tłumacz):**
+- Słowa kluczowe rozumieją nieco ponad połowę wypowiedzi (56%). Agent z modelem jest realnie potrzebny, to nie dekoracja.
+- Polski model embeddingowy `sdadas/mmlw-e5-small` po konwersji do GGUF (126 MB, zgodność wektorów z oryginałem: cos 0,9999) daje w hybrydzie ze słowami kluczowymi **74% w ok. 4 ms**. Bielik 4.5B jako klasyfikator: 79%, ale ok. 750 ms na MacBooku M4 (na telefonie wielokrotnie wolniej) i 5 GB pamięci.
+- Bezpieczeństwo ważniejsze niż trafność: „ok” wymaga wyższej pewności (0,8), inaczej wynik to „unknown” i pokazujemy pełny zestaw przycisków. Ten próg ustawiliśmy po przejrzeniu pomyłek na tym zbiorze, więc trafność może być optymistyczna; zbiór testowy nie był używany do dobierania przykładów.
+- Na telefonie Tłumacz nigdy nie decyduje sam o bezpieczeństwie: ręczny przycisk „Wróć do domu” i drabina eskalacji działają niezależnie od klasyfikacji.

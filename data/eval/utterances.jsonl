@@ -1,0 +1,57 @@
+{"text": "Chciałbym już wrócić do siebie", "intent": "go_home"}
+{"text": "Gdzie ja mieszkam, chcę tam iść", "intent": "go_home"}
+{"text": "Odprowadź mnie do mieszkania", "intent": "go_home"}
+{"text": "Muszę wracać, żona czeka w domu", "intent": "go_home"}
+{"text": "Wracajmy", "intent": "go_home"}
+{"text": "chce do domuuu", "intent": "go_home"}
+{"text": "Pokaż mi drogę na Odyńca", "intent": "go_home"}
+{"text": "Chcę się położyć u siebie", "intent": "go_home"}
+{"text": "Jak stąd wrócić", "intent": "go_home"}
+{"text": "Szedłem chyba do pani doktor", "intent": "go_place"}
+{"text": "Najpierw wpadnę do Ewy na herbatę", "intent": "go_place"}
+{"text": "Miałem kupić leki", "intent": "go_place"}
+{"text": "Gdzie jest ta apteka z czerwonym krzyżem?", "intent": "go_place"}
+{"text": "Idę na mszę", "intent": "go_place"}
+{"text": "Chciałem na targ po jabłka", "intent": "go_place"}
+{"text": "Prowadź do parku z fontanną", "intent": "go_place"}
+{"text": "Umówiłem się z Ewą", "intent": "go_place"}
+{"text": "Do przychodni którędy?", "intent": "go_place"}
+{"text": "Niech córka po mnie przyjedzie", "intent": "contact"}
+{"text": "Zadzwoń do Ani, proszę", "intent": "contact"}
+{"text": "Chcę pogadać z synem", "intent": "contact"}
+{"text": "Daj mi kogoś z rodziny do telefonu", "intent": "contact"}
+{"text": "Napisz Piotrowi, że się spóźnię", "intent": "contact"}
+{"text": "Powiadom moją córkę", "intent": "contact"}
+{"text": "Może zadzwonimy do kogoś?", "intent": "contact"}
+{"text": "Chcę usłyszeć Annę", "intent": "contact"}
+{"text": "Połącz z rodziną", "intent": "contact"}
+{"text": "Strasznie się boję", "intent": "scared"}
+{"text": "Ratujcie, nie wiem co się dzieje", "intent": "scared"}
+{"text": "Jest mi słabo i się boję", "intent": "scared"}
+{"text": "Proszę mi pomóc, panika", "intent": "scared"}
+{"text": "Trzęsę się cały", "intent": "scared"}
+{"text": "Coś mnie ściska w piersi, boję się", "intent": "scared"}
+{"text": "Nie zostawiaj mnie samego", "intent": "scared"}
+{"text": "Jestem przerażony, ciemno wszędzie", "intent": "scared"}
+{"text": "Pomóż mi, proszę", "intent": "scared"}
+{"text": "Kompletnie nie wiem, gdzie jestem", "intent": "lost"}
+{"text": "Co to za ulica?", "intent": "lost"}
+{"text": "Zapomniałem, po co wyszedłem", "intent": "lost"}
+{"text": "Nie poznaję tego miejsca", "intent": "lost"}
+{"text": "Jak ja się tu znalazłem?", "intent": "lost"}
+{"text": "Pogubiłem się trochę", "intent": "lost"}
+{"text": "Nie wiem dokąd szedłem", "intent": "lost"}
+{"text": "Wszystko wygląda obco", "intent": "lost"}
+{"text": "Gdzie ja w ogóle jestem", "intent": "lost"}
+{"text": "Spokojnie, wiem co robię", "intent": "ok"}
+{"text": "Tak tak, idę do apteki, pamiętam", "intent": "ok"}
+{"text": "Wszystko gra", "intent": "ok"}
+{"text": "Nie martw się, dam radę", "intent": "ok"}
+{"text": "Pamiętam, dziękuję", "intent": "ok"}
+{"text": "Jest dobrze, idę dalej", "intent": "ok"}
+{"text": "Tak, wiem dokąd idę", "intent": "ok"}
+{"text": "Nic się nie stało", "intent": "ok"}
+{"text": "Jestem na spacerze, wszystko w porządku", "intent": "ok"}
+{"text": "Ale dziś zimno", "intent": "unknown"}
+{"text": "Ile kosztuje chleb?", "intent": "unknown"}
+{"text": "Lubię jabłka", "intent": "unknown"}
