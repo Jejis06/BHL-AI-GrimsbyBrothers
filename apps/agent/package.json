@@ -7,9 +7,11 @@
   "scripts": {
     "start": "tsx src/index.ts",
     "serve": "tsx src/index.ts --serve",
+    "acp:smoke": "tsx scripts/acp-smoke.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@agentclientprotocol/sdk": "^2.12.1",
     "@kotwica/core": "*"
   },
   "devDependencies": {

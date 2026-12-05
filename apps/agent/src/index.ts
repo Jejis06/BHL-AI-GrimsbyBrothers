@@ -2,33 +2,62 @@
  * @kotwica/agent — proces Node.
  *
  * Tryby:
- *   npm run agent         → agent ACP po stdio (JetBrains Air)
+ *   npm run agent         → agent ACP po stdio (JetBrains Air), patrz src/acp.ts
  *   npm run agent:serve   → sync server HTTP na LAN (SPEC §9)
  *
- * TODO(B1): ACP po stdio — oficjalne SDK TS (sprawdzić aktualną nazwę paczki na npm:
- *   @agentclientprotocol/sdk, dawniej @zed-industries/agent-client-protocol),
- *   OllamaProvider implementujący LLMProvider z @kotwica/core, runAgentTurn,
- *   zapisy do profilu przez session/request_permission (SPEC §8).
+ * Env:
+ *   KOTWICA_LLM       ollama-lan (domyślnie w ACP) | mock (test bez modelu)
+ *   KOTWICA_MODEL     model Ollama (domyślnie SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0)
+ *   OLLAMA_HOST / KOTWICA_OLLAMA_URL   adres Ollamy (domyślnie http://localhost:11434)
+ *   KOTWICA_PROFILE   ścieżka do profilu JSON (domyślnie data/profiles/jan-kowalski.json)
+ *   KOTWICA_LOG       ścieżka do dziennika JSONL (domyślnie data/logs/<profil>.events.jsonl)
+ *   KOTWICA_NOW       nadpisanie „teraz” (ISO z offsetem) — do testów/demo
+ *
  * TODO(B4): sync server: GET/PUT /profile, POST/GET /events, POST /tasks, parowanie QR + token.
  *
  * UWAGA: w trybie ACP stdout jest kanałem protokołu — logi wyłącznie na stderr.
  */
-import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { APP_NAME, parseProfile, parseProviderId } from "@kotwica/core";
+import { APP_NAME, parseProviderId } from "@kotwica/core";
+import { log, serveAcpStdio } from "./acp";
+import { createDemoMockProvider } from "./llm/demoMock";
+import { OllamaProvider } from "./llm/OllamaProvider";
+import { ProfileStore } from "./store";
+import type { AbortableProvider } from "./turn";
 
 const DEFAULT_PROFILE = fileURLToPath(new URL("../../../data/profiles/jan-kowalski.json", import.meta.url));
+
+// Nic poza protokołem nie może trafić na stdout.
+console.log = console.error;
+console.info = console.error;
 
 async function main() {
   const serve = process.argv.includes("--serve");
   const profilePath = process.env.KOTWICA_PROFILE ?? DEFAULT_PROFILE;
-  const profile = parseProfile(JSON.parse(await readFile(profilePath, "utf8")));
-  const provider = parseProviderId(process.env.KOTWICA_LLM);
+  const store = new ProfileStore(profilePath, process.env.KOTWICA_LOG || undefined);
+  const profile = await store.load(); // walidacja na starcie
 
-  console.error(
-    `[${APP_NAME} agent] tryb=${serve ? "serve" : "acp"} provider=${provider} profil=${profile.identity.firstName} ${profile.identity.lastName}`,
-  );
-  console.error(serve ? "TODO(B4): sync server jeszcze niezaimplementowany." : "TODO(B1): ACP jeszcze niezaimplementowane.");
+  if (serve) {
+    console.error(`[${APP_NAME} agent] TODO(B4): sync server jeszcze niezaimplementowany.`);
+    return;
+  }
+
+  const providerId = process.env.KOTWICA_LLM ? parseProviderId(process.env.KOTWICA_LLM) : "ollama-lan";
+  let provider: AbortableProvider;
+  if (providerId === "mock") {
+    provider = createDemoMockProvider();
+  } else {
+    if (providerId !== "ollama-lan") log(`provider "${providerId}" niedostępny na desktopie — używam ollama-lan`);
+    const ollama = OllamaProvider.fromEnv();
+    if (!(await ollama.ready())) {
+      log(`UWAGA: Ollama (${ollama.baseUrl}) nie odpowiada albo brak modelu ${ollama.model}. Uruchom: ollama pull ${ollama.model}`);
+    }
+    provider = ollama;
+  }
+
+  const fixedNow = process.env.KOTWICA_NOW;
+  log(`provider=${provider.id} profil=${profile.identity.firstName} ${profile.identity.lastName} (${profilePath}) dziennik=${store.logPath}`);
+  await serveAcpStdio({ provider, store, ...(fixedNow ? { now: () => fixedNow } : {}) });
 }
 
 main().catch((err) => {

@@ -1,13 +1,19 @@
 {
-  "_comment": "PLACEHOLDER — TODO(B1): zweryfikować format ~/.jetbrains/acp.json w dokumentacji JetBrains AI Assistant / Air i podmienić ścieżki.",
   "agent_servers": {
     "Kotwica": {
-      "command": "npx",
-      "args": ["tsx", "/ABSOLUTNA/SCIEZKA/DO/REPO/apps/agent/src/index.ts"],
+      "command": "/opt/homebrew/bin/node",
+      "args": [
+        "/ABSOLUTNA/SCIEZKA/DO/REPO/node_modules/tsx/dist/cli.mjs",
+        "/ABSOLUTNA/SCIEZKA/DO/REPO/apps/agent/src/index.ts"
+      ],
       "env": {
         "KOTWICA_LLM": "ollama-lan",
+        "KOTWICA_MODEL": "SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0",
+        "OLLAMA_HOST": "http://localhost:11434",
         "KOTWICA_PROFILE": "/ABSOLUTNA/SCIEZKA/DO/REPO/data/profiles/jan-kowalski.json"
-      }
+      },
+      "use_idea_mcp": false,
+      "use_custom_mcp": false
     }
   }
 }
