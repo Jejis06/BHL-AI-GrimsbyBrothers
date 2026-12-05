@@ -181,3 +181,22 @@ describe("Tropiciel i Kronikarz", () => {
     expect(txt).toContain("Panie Janie");
   });
 });
+
+describe("Tłumacz: hybryda i bezpieczne „ok”", async () => {
+  const { classifyIntent } = await import("../src");
+  // „model”: zawsze wektor jak przykłady „ok” → ok z pewnością zależną od podobieństwa do innych klas
+  const okLike: EmbeddingProvider = { id: "ok", embed: async (texts) => texts.map(() => [1, 0]) };
+  it("niepewne „ok” → unknown, a hybryda sięga po słowa kluczowe", async () => {
+    // tylko przykłady „ok” → model zawsze wybiera „ok”, ale z pewnością poniżej progu (1.01) → unknown
+    const examples = { go_home: [], go_place: [], contact: [], scared: [], lost: [], ok: ["wszystko dobrze"] };
+    const clf = new EmbeddingIntentClassifier(okLike, { examples, minSimilarity: 0.5, minMargin: 0, okMinConfidence: 1.01 });
+    const r = await clf.classify("trzęsę się, boję się", profile);
+    expect(r.intent).toBe("unknown");
+    const h = await classifyIntent("trzęsę się, boję się", profile, clf);
+    expect(h.intent).toBe("scared");
+    expect(h.method).toBe("keywords");
+  });
+  it("bez modelu → słowa kluczowe", async () => {
+    expect((await classifyIntent("zadzwoń do córki", profile, null)).intent).toBe("contact");
+  });
+});

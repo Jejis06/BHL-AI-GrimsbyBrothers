@@ -227,6 +227,11 @@ export interface EmbeddingClassifierOptions {
   minSimilarity?: number;
   /** Minimalna przewaga zwycięskiej intencji nad drugą (suma podobieństw w k-NN, znormalizowana). */
   minMargin?: number;
+  /**
+   * Wyższy próg dla „ok”: pomyłka „ok” u zagubionej osoby jest groźna (mogłaby uciszyć pomoc),
+   * więc „ok” musi wygrać wyraźnie, inaczej → „unknown” (pełny zestaw przycisków).
+   */
+  okMinConfidence?: number;
 }
 
 export function cosine(a: readonly number[], b: readonly number[]): number {
@@ -261,6 +266,7 @@ export class EmbeddingIntentClassifier {
       k: opts.k ?? 5,
       minSimilarity: opts.minSimilarity ?? 0.8,
       minMargin: opts.minMargin ?? 0.05,
+      okMinConfidence: opts.okMinConfidence ?? 0.8,
     };
   }
 
@@ -295,8 +301,29 @@ export class EmbeddingIntentClassifier {
     if (!best || bestSim < this.opts.minSimilarity || margin < this.opts.minMargin) {
       return { intent: "unknown", confidence: bestSim, method: "embedding", scores, latencyMs };
     }
+    if (best[0] === "ok" && best[1] / total < this.opts.okMinConfidence) {
+      return { intent: "unknown", confidence: best[1] / total, method: "embedding", scores, latencyMs };
+    }
     return withEntities({ intent: best[0], confidence: best[1] / total, method: "embedding", scores, latencyMs }, text, profile);
   }
+}
+
+/**
+ * Tłumacz w trybie produkcyjnym: model embeddingowy, a gdy nie jest pewny („unknown”) — słowa kluczowe.
+ * Bez modelu (nie pobrany, błąd) — same słowa kluczowe. Zawsze zwraca wynik.
+ */
+export async function classifyIntent(text: string, profile: Profile, clf?: EmbeddingIntentClassifier | null): Promise<IntentResult> {
+  if (clf) {
+    try {
+      const r = await clf.classify(text, profile);
+      if (r.intent !== "unknown") return r;
+      const kw = classifyIntentKeywords(text, profile);
+      return kw.intent !== "unknown" ? { ...kw, ...(r.latencyMs !== undefined ? { latencyMs: r.latencyMs } : {}) } : r;
+    } catch {
+      // model niedostępny → słowa kluczowe
+    }
+  }
+  return classifyIntentKeywords(text, profile);
 }
 
 // ---------- opcje kryzysowe (buduje kod) ----------
