@@ -38,6 +38,8 @@ export const ContactSchema = z.object({
   phone: z.string().min(3),
   photoUri: z.string().optional(),
   notes: z.string().optional(),
+  /** Zgoda opiekuna na wysyłanie temu kontaktowi położenia pacjenta w SMS-ie (Łącznik). */
+  shareLocation: z.boolean().optional(),
 });
 export type Contact = z.infer<typeof ContactSchema>;
 
@@ -54,6 +56,10 @@ export const PlaceSchema = z.object({
   radiusM: z.number().positive(),
   /** Opis rozpoznawczy, np. "zielony szyld". */
   description: z.string(),
+  /** Skąd miejsce: wpisane przez opiekuna albo wykryte z historii lokalizacji (places/learnPlaces). */
+  source: z.enum(["caregiver", "learned"]).optional(),
+  /** Nawigator prowadzi tylko do miejsc zatwierdzonych (brak pola = zatwierdzone, np. wpisane przez opiekuna). */
+  confirmed: z.boolean().optional(),
 });
 export type Place = z.infer<typeof PlaceSchema>;
 

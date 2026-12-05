@@ -20,3 +20,11 @@ export * from "./prompts";
 export * from "./rag";
 export * from "./decision";
 export * from "./sync";
+// tryb kryzysowy: 6 agentów (patrz src/agents)
+export * from "./agents";
+export * from "./interpreter";
+export * from "./navigator";
+export * from "./liaison";
+export * from "./places";
+export * from "./tracker";
+export * from "./chronicle";

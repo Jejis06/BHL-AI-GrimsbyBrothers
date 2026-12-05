@@ -26,6 +26,15 @@ export interface EventPayloadMap {
   decision_proposed: { provider: string; model?: string; latencyMs: number; proposal: unknown; [k: string]: unknown };
   decision_accepted: { provider: string; latencyMs: number; baseLevel: number; level: number; reason: string; [k: string]: unknown };
   decision_rejected: { provider: string; latencyMs: number; baseLevel: number; reason: string; [k: string]: unknown };
+  intent_classified: { intent: string; method: string; confidence: number; [k: string]: unknown };
+  crisis_options_shown: { options: unknown[]; [k: string]: unknown };
+  crisis_option_chosen: { optionId: string; [k: string]: unknown };
+  route_started: { placeId?: string; distanceM: number; mode: string; [k: string]: unknown };
+  route_arrived: { placeId?: string; [k: string]: unknown };
+  contact_drafted: { contactId: string; includesLocation: boolean; channel: string; [k: string]: unknown };
+  places_learned: { count: number; [k: string]: unknown };
+  search_ranked: { top: unknown[]; [k: string]: unknown };
+  report_generated: { kind: string; [k: string]: unknown };
 }
 
 export interface CreateEventOptions {
