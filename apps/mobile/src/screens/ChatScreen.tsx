@@ -6,7 +6,7 @@ import { appendEvents, getAppState, updateSettings, useAppState } from "../store
 import { resolveChatProvider, toolStrategyFor, PROVIDER_LABEL } from "../llm/chatProvider";
 import { say, stopSpeaking } from "../tts";
 import { BigButton, ConfirmCard } from "../patient/components";
-import { patientStyles, pc } from "../patient/style";
+import { patientStyles } from "../patient/style";
 import { citationsText, currentContext } from "../patient/templates";
 import { declineAction, executeAction } from "../patient/actions";
 import { isContentless, isEcho, LOCAL_PROMPT_OPTIONS } from "../llm/quality";
@@ -30,7 +30,6 @@ export function ChatScreen() {
   const [busy, setBusy] = useState(false);
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [queue, setQueue] = useState<Action[]>([]);
-  const [showIce, setShowIce] = useState(false);
   const history = useRef<ChatMessage[]>([]);
   const nextId = useRef(1);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -78,7 +77,6 @@ export function ChatScreen() {
       for (const v of res.actions) {
         if (!v.ok) continue;
         if (v.requiresConfirmation) toConfirm.push(v.action);
-        else if (v.action.type === "show_ice_card") setShowIce(true);
         else await executeAction(v.action);
       }
       // Przy zapisie na głos czytamy tylko kartę potwierdzenia (bez dublowania pytania modelu).
@@ -148,16 +146,6 @@ export function ChatScreen() {
           </View>
         )}
         {current && <ConfirmCard s={s} action={current} onYes={onYes} onNo={onNo} />}
-        {showIce && (
-          // TODO(A4): pełnoekranowa karta ICE.
-          <View style={[s.answer, { borderLeftColor: pc.no }]}>
-            <Text style={s.answerText}>
-              Nazywam się {profile.identity.firstName} {profile.identity.lastName}. Proszę zadzwonić do:{" "}
-              {profile.contacts[0] ? `${profile.contacts[0].name}, ${profile.contacts[0].phone}` : "—"}.
-            </Text>
-            <BigButton s={s} title="Zamknij" secondary onPress={() => setShowIce(false)} />
-          </View>
-        )}
       </ScrollView>
       <View style={[s.content, { paddingTop: 8, flexDirection: "row", alignItems: "flex-end", gap: 10 }]}>
         <TextInput

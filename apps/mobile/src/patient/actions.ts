@@ -3,6 +3,9 @@ import { applyAction, createEvent, type Action } from "@kotwica/core";
 import { nowIso } from "../clock";
 import { appendEvents, getAppState, setProfile } from "../store/appStore";
 import { say } from "../tts";
+import { isOnline } from "../monitoring/network";
+import { showIceCard } from "./iceStore";
+import { queueMessage } from "./outbox";
 
 /**
  * Wykonanie akcji, którą użytkownik POTWIERDZIŁ (albo która potwierdzenia nie wymaga).
@@ -20,13 +23,16 @@ export async function executeAction(action: Action): Promise<{ ok: boolean; mess
     case "call_contact": {
       const c = profile.contacts.find((x) => x.id === action.args.contactId);
       if (!c) return { ok: false, message: "Nie znam tego numeru." };
+      if (!isOnline()) {
+        queueMessage({ contactId: c.id, kind: "call", reason: "brak sieci przy połączeniu" });
+        return { ok: false, message: `Nie ma teraz sieci. Gdy wróci, przypomnę o telefonie do: ${c.name}. Numer: ${c.phone}.` };
+      }
       const url = `tel:${c.phone.replace(/\s+/g, "")}`;
       const opened = await Linking.openURL(url).then(
         () => true,
         () => false,
       );
       if (!opened) {
-        // TODO(A4): kolejka offline (queue_message) gdy brak sieci.
         appendEvents([createEvent("action_rejected", { action, reason: "call_unavailable", by: "patient" }, { now })]);
         return { ok: false, message: `Nie mogę teraz zadzwonić. Numer: ${c.phone}.` };
       }
@@ -35,6 +41,9 @@ export async function executeAction(action: Action): Promise<{ ok: boolean; mess
     case "speak":
       say(action.args.text);
       return { ok: true, message: action.args.text };
+    case "show_ice_card":
+      showIceCard("agent");
+      return { ok: true, message: "Pokazuję kartę dla osoby, która pomoże." };
     default:
       return { ok: true, message: res.changed ? `Zapisane. ${res.summary}.` : res.summary };
   }

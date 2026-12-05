@@ -36,7 +36,7 @@ export function patientStyles(fontScale: number) {
     tileText: { fontSize: f(20), fontWeight: "800", color: pc.primaryText, textAlign: "center" },
     answer: { backgroundColor: pc.card, borderRadius: 16, padding: 16, gap: 8, borderLeftWidth: 6, borderLeftColor: pc.border },
     answerText: { fontSize: f(20), lineHeight: f(28), color: pc.text },
-    source: { fontSize: f(12), color: pc.muted },
+    source: { fontSize: f(14), color: pc.muted },
     bigButton: { backgroundColor: pc.primary, borderRadius: 14, paddingVertical: f(16), paddingHorizontal: 16, alignItems: "center" },
     bigButtonSecondary: { backgroundColor: "#dfe5ee" },
     bigButtonText: { fontSize: f(19), fontWeight: "800", color: pc.primaryText },

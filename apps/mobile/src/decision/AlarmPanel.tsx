@@ -4,8 +4,11 @@ import { addMinutesIso, classifyAnswerHeuristic, localTime, type Action, type Es
 import { useAppState } from "../store/appStore";
 import { BigButton, ConfirmCard } from "../patient/components";
 import { patientStyles, pc, type PatientStyles } from "../patient/style";
-import { citationsText, currentContext, routeHome, whereAmIGoing } from "../patient/templates";
+import { citationsText, currentContext, whereAmIGoing } from "../patient/templates";
 import { declineAction, executeAction } from "../patient/actions";
+import { HomeCompass } from "../patient/HomeCompass";
+import { OutboxBanner } from "../patient/OutboxBanner";
+import { showIceCard } from "../patient/iceStore";
 import { say } from "../tts";
 import { answer, getEscalation, shiftConfirmation, useEscalation } from "./escalationService";
 
@@ -65,6 +68,7 @@ export function AlarmPanel() {
       ) : (
         e.effects.map((eff, i) => <Effect key={`${eff.type}-${i}`} eff={eff} s={s} profile={profile} onCall={(a) => setCall(a)} />)
       )}
+      <OutboxBanner s={s} />
 
       {confirm && !e.busy && <ConfirmCard s={s} action={confirm} onYes={() => yes(confirm, true)} onNo={() => no(confirm, true)} />}
       {call && !confirm && <ConfirmCard s={s} action={call} onYes={() => yes(call, false)} onNo={() => no(call, false)} />}
@@ -107,22 +111,23 @@ function Effect(props: { eff: EscalationEffect; s: PatientStyles; profile: Profi
       const a = whereAmIGoing(profile, { ...ctx, activeTaskId: eff.taskId ?? getEscalation().state.taskId ?? null });
       return <Card s={s} text={a.text} source={citationsText(a.source, profile)} />;
     }
-    case "suggest_route_home": {
-      const a = routeHome(profile, ctx);
-      return <Card s={s} text={`🏠 ${a.text}`} source={citationsText(a.source, profile)} />;
-    }
+    case "suggest_route_home":
+      return (
+        <View style={{ gap: 8 }}>
+          <Text style={s.answerText}>🏠 Droga do domu:</Text>
+          <HomeCompass s={s} profile={profile} />
+        </View>
+      );
     case "contact_caregiver": {
       const c = profile.contacts.find((x) => x.id === eff.contactId) ?? profile.contacts[0];
       if (!c) return null;
       return <BigButton s={s} title={`📞 Zadzwoń: ${c.name} (${c.relation})`} onPress={() => props.onCall({ type: "call_contact", args: { contactId: c.id } })} />;
     }
-    case "queue_message": {
-      const c = profile.contacts.find((x) => x.id === eff.contactId);
-      // TODO(A4): prawdziwa kolejka SMS offline.
-      return <Card s={s} text={`Nie ma teraz sieci. Gdy wróci, wyślę wiadomość${c ? ` do: ${c.name}` : ""}.`} />;
-    }
+    case "queue_message":
+      // treść i stan kolejki pokazuje OutboxBanner (wpis dodaje escalationService)
+      return null;
     case "show_ice_card":
-      return <IceCard s={s} profile={profile} />;
+      return <BigButton s={s} title="🆘  Pokaż kartę dla osoby, która pomoże" color={pc.no} onPress={() => showIceCard("patient")} />;
     case "speak":
       return eff.loud ? (
         <View style={[s.answer, { borderLeftColor: pc.no }]}>
@@ -141,30 +146,6 @@ function Card(props: { s: PatientStyles; text: string; source?: string }) {
     <View style={props.s.answer}>
       <Text style={props.s.answerText}>{props.text}</Text>
       {!!props.source && <Text style={props.s.source}>{props.source}</Text>}
-    </View>
-  );
-}
-
-/** Prosta karta ICE (pełnoekranowa wersja z odczytem dla przechodnia: A4). */
-function IceCard(props: { s: PatientStyles; profile: Profile }) {
-  const { s, profile } = props;
-  const home = profile.places.find((p) => p.kind === "home");
-  const c = profile.contacts[0];
-  const med = profile.medical;
-  return (
-    <View style={[s.answer, { borderLeftColor: pc.no, backgroundColor: "#fff4f4" }]}>
-      <Text style={[s.answerText, { fontWeight: "800" }]}>
-        Nazywam się {profile.identity.firstName} {profile.identity.lastName}.
-      </Text>
-      {!!med.conditions.length && <Text style={s.answerText}>Choroby: {med.conditions.join(", ")}.</Text>}
-      {home && <Text style={s.answerText}>Mieszkam: {home.address}.</Text>}
-      {c && (
-        <Text style={s.answerText}>
-          Proszę zadzwonić: {c.name} ({c.relation}), {c.phone}.
-        </Text>
-      )}
-      {!!med.medications.length && <Text style={s.source}>Leki: {med.medications.map((m) => `${m.name} ${m.dose}`).join(", ")}</Text>}
-      {!!med.allergies.length && <Text style={s.source}>Alergie: {med.allergies.join(", ")}</Text>}
     </View>
   );
 }

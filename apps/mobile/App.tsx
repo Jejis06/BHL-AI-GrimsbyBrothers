@@ -9,7 +9,11 @@ import { ChatScreen } from "./src/screens/ChatScreen";
 import { SettingsScreen } from "./src/screens/SettingsScreen";
 import { pc } from "./src/patient/style";
 import { AlarmPanel, useAlarmActive } from "./src/decision/AlarmPanel";
-import { initEscalation, startEscalationTicker } from "./src/decision/escalationService";
+import { getEscalation, initEscalation, processEscalation, startEscalationTicker } from "./src/decision/escalationService";
+import { nowIso } from "./src/clock";
+import { initNetwork, isOnline, onNetworkChange } from "./src/monitoring/network";
+import { initOutbox } from "./src/patient/outbox";
+import { IceCardModal } from "./src/patient/IceCard";
 import { AppState } from "react-native";
 import { MorningCheckIn } from "./src/monitoring/MorningCheckIn";
 import { initMonitoringStore, setMonitoring, useMonitoring } from "./src/monitoring/locationStore";
@@ -34,9 +38,16 @@ export default function App() {
     // Model ładowany do pamięci od razu po starcie aplikacji (SPEC §6: LLM nie działa w tle).
     void startLlm();
     void initStore();
-    void initEscalation();
+    void initOutbox();
     startEscalationTicker();
     void initMonitoringStore().then(resumeMonitoring).then(() => evaluateNow());
+    // Sieć → drabina (SPEC §6: brak sieci na L3 → L4). Na L0 tylko zapis stanu, bez pytania modelu.
+    const networkInput = (online: boolean) =>
+      void processEscalation({ type: "network", online, now: nowIso() }, getEscalation().state.level === 0 ? { foreground: false } : {});
+    const offNet = onNetworkChange(networkInput);
+    void Promise.all([initEscalation(), initNetwork()]).then(() => {
+      if ((getEscalation().state.network ?? "online") !== (isOnline() ? "online" : "offline")) networkInput(isOnline());
+    });
     // dotknięcie powiadomienia: alarm → ekran Start (panel alarmu), check-in → ekran porannego planu
     const offTap = onNotificationTap((kind) => {
       setTab("home");
@@ -49,6 +60,7 @@ export default function App() {
     g.__kotwicaMinute = setInterval(() => AppState.currentState === "active" && void evaluateNow(), 60_000);
     return () => {
       offTap();
+      offNet();
       sub.remove();
     };
   }, []);
@@ -74,6 +86,7 @@ export default function App() {
               <ChatScreen />
             </View>
             {tab === "settings" && <SettingsScreen />}
+            <IceCardModal />
           </>
         )}
       </View>

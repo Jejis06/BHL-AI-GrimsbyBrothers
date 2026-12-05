@@ -9,17 +9,34 @@ import { minutesOfDay } from "@kotwica/core";
 
 export const KIND_ALARM = "alarm";
 export const KIND_CHECKIN = "checkin";
+export const KIND_TASK = "task";
 const ID_DAILY = "kotwica-checkin-daily";
 const ID_RETRY = "kotwica-checkin-retry";
+const ID_TASK = "kotwica-task-card";
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (n) => {
+    // karta zadania: cicho, tylko w centrum powiadomień (bez banera nad otwartą aplikacją)
+    const quiet = n.request.content.data?.kind === KIND_TASK;
+    return { shouldShowBanner: !quiet, shouldShowList: true, shouldPlaySound: !quiet, shouldSetBadge: false };
+  },
 });
+
+/**
+ * Stała karta bieżącego zadania (SPEC §6): jedno powiadomienie o stałym identyfikatorze — nowa treść
+ * zastępuje starą. iOS: ciche (passive). Android: nieusuwalne (sticky), gdy nie ma usługi lokalizacji.
+ */
+export async function showTaskCard(body: string): Promise<void> {
+  await Notifications.scheduleNotificationAsync({
+    identifier: ID_TASK,
+    content: { title: "Kotwica", body, sound: false, sticky: true, autoDismiss: false, interruptionLevel: "passive", data: { kind: KIND_TASK } },
+    trigger: null,
+  });
+}
+
+export async function hideTaskCard(): Promise<void> {
+  await Notifications.dismissNotificationAsync(ID_TASK).catch(() => undefined);
+}
 
 export async function requestNotificationPermission(): Promise<boolean> {
   const cur = await Notifications.getPermissionsAsync();

@@ -1,4 +1,4 @@
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
 import {
@@ -6,8 +6,10 @@ import {
   diffMinutes,
   escalationTexts,
   evaluateTriggers,
+  getTodayPlan,
   haversineM,
   localDate,
+  localTime,
   toLocalIso,
   type EscalationEffect,
   type LocationSample,
@@ -18,7 +20,7 @@ import { getEscalation, initEscalation, processEscalation } from "../decision/es
 import { nowIso } from "../clock";
 import { say } from "../tts";
 import { getMonitoring, initMonitoringStore, pushSample, setMonitoring, type LocationSource } from "./locationStore";
-import { cancelCheckInRetry, notifyAlarm, requestNotificationPermission, scheduleCheckInRetry, scheduleMorningCheckIn } from "./notifications";
+import { cancelCheckInRetry, hideTaskCard, notifyAlarm, requestNotificationPermission, scheduleCheckInRetry, scheduleMorningCheckIn, showTaskCard } from "./notifications";
 
 /**
  * Monitoring (SPEC §6, A3): kod wykrywa, LLM interpretuje.
@@ -170,6 +172,7 @@ export async function evaluateNow(now = nowIso()): Promise<void> {
       const text = patientText(after.effects);
       if (text) await notifyAlarm(text);
     }
+    await refreshTaskCard(now);
   } finally {
     evaluating = false;
   }
@@ -230,23 +233,11 @@ export async function startMonitoring(): Promise<{ ok: boolean; message: string 
   }
   const bg = await Location.requestBackgroundPermissionsAsync().catch(() => ({ granted: false }));
   await requestNotificationPermission().catch(() => false);
-  const nextTask = profile.tasks.find((t) => t.id === pickActiveTaskId(profile, nowIso(), null));
+  const card = taskCardText(profile, nowIso());
+  taskCard.last = card;
 
   if (bg.granted) {
-    await Location.startLocationUpdatesAsync(LOCATION_TASK, {
-      accuracy: Location.Accuracy.Balanced,
-      distanceInterval: 25,
-      deferredUpdatesInterval: 60_000,
-      showsBackgroundLocationIndicator: true,
-      pausesUpdatesAutomatically: false,
-      activityType: Location.LocationActivityType.Fitness,
-      // Android: usługa pierwszoplanowa ze stałym powiadomieniem = „stała karta bieżącego zadania”.
-      foregroundService: {
-        notificationTitle: "Kotwica",
-        notificationBody: nextTask ? `Teraz: ${nextTask.title}` : "Jestem obok. Dotknij, aby otworzyć.",
-        killServiceOnDestroy: false,
-      },
-    });
+    await Location.startLocationUpdatesAsync(LOCATION_TASK, locationTaskOptions(card));
     await Location.startGeofencingAsync(GEOFENCE_TASK, regions(profile));
   } else {
     // tylko na pierwszym planie — wyzwalacze działają, gdy aplikacja jest otwarta
@@ -254,7 +245,55 @@ export async function startMonitoring(): Promise<{ ok: boolean; message: string 
   }
   await scheduleMorningCheckIn(profile.preferences.morningCheckInTime, escalationTexts(profile).morning).catch(() => undefined);
   setMonitoring({ enabled: true, permission: bg.granted ? "background" : "foreground" });
+  if (Platform.OS !== "android" || !bg.granted) await showTaskCard(card).catch(() => undefined);
   return { ok: true, message: bg.granted ? "Monitoring włączony (także w tle)." : "Monitoring włączony tylko przy otwartej aplikacji." };
+}
+
+function locationTaskOptions(cardText: string): Location.LocationTaskOptions {
+  return {
+    accuracy: Location.Accuracy.Balanced,
+    distanceInterval: 25,
+    deferredUpdatesInterval: 60_000,
+    showsBackgroundLocationIndicator: true,
+    pausesUpdatesAutomatically: false,
+    activityType: Location.LocationActivityType.Fitness,
+    // Android: usługa pierwszoplanowa ze stałym powiadomieniem = „stała karta bieżącego zadania”.
+    foregroundService: { notificationTitle: "Kotwica", notificationBody: cardText, killServiceOnDestroy: false },
+  };
+}
+
+// ---------- stała karta bieżącego zadania ----------
+
+/** Ostatnio pokazana treść karty — powiadomienie odświeżamy tylko po zmianie. */
+const taskCard: { last: string | null } = { last: null };
+
+/** Treść karty: objazd → zadanie w toku → następne dziś → spokojny komunikat. Tylko dane z profilu. */
+export function taskCardText(profile: Profile, now: string): string {
+  const esc = getEscalation();
+  if (esc.detour) return `Teraz: ${esc.detour.label ?? esc.detour.address ?? "zmiana planu"}`;
+  const active = profile.tasks.find((t) => t.id === pickActiveTaskId(profile, now, esc.state.taskId ?? null));
+  if (active) {
+    const place = active.placeId ? profile.places.find((p) => p.id === active.placeId) : undefined;
+    return `Teraz: ${active.title}${place ? `, ${place.name}` : ""} (${localTime(active.dueAt)})`;
+  }
+  const hm = localTime(now);
+  const next = getTodayPlan({ profile, context: { now } }).data.items.find((i) => i.time >= hm && i.status !== "done");
+  if (next) return `Dziś o ${next.time}: ${next.title}${next.placeName ? `, ${next.placeName}` : ""}`;
+  return "Jestem obok. Dotknij, aby otworzyć.";
+}
+
+/** Aktualizuje kartę (iOS: powiadomienie; Android: powiadomienie usługi lokalizacji albo stałe powiadomienie). */
+export async function refreshTaskCard(now = nowIso()): Promise<void> {
+  const m = getMonitoring();
+  if (!m.enabled) return;
+  const text = taskCardText(getAppState().profile, now);
+  if (text === taskCard.last) return;
+  taskCard.last = text;
+  if (Platform.OS === "android" && m.permission === "background" && (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
+    await Location.startLocationUpdatesAsync(LOCATION_TASK, locationTaskOptions(text)).catch(() => undefined);
+    return;
+  }
+  await showTaskCard(text).catch(() => undefined);
 }
 
 let watch: Location.LocationSubscription | null = null;
@@ -274,6 +313,8 @@ export async function stopMonitoring(): Promise<void> {
   watch?.remove();
   watch = null;
   setMonitoring({ enabled: false });
+  taskCard.last = null;
+  await hideTaskCard();
 }
 
 /** Wznowienie po restarcie aplikacji, jeśli monitoring był włączony. */
