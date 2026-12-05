@@ -18,6 +18,9 @@ export interface StreetGraphFile {
   /** Płasko: a0, b0, nameIdx0, a1, b1, nameIdx1, … (nameIdx -1 = bez nazwy). Krawędzie dwukierunkowe. */
   edges: number[];
   names: string[];
+  /** Opcjonalnie: rodzaj drogi każdej krawędzi (indeks w kindNames), do rysowania mapy. */
+  kinds?: number[];
+  kindNames?: string[];
   attribution: string;
 }
 
@@ -84,12 +87,22 @@ export function nearestNode(g: StreetGraph, p: LatLng, maxM = 400): { node: numb
   return best && best.distanceM <= maxM ? best : null;
 }
 
-/** Nazwa najbliższej ulicy (do SMS-a i komunikatów). */
-export function nearestStreetName(g: StreetGraph, p: LatLng): string | undefined {
-  const n = nearestNode(g, p, 150);
-  if (!n) return undefined;
-  for (const [, , name] of g.adj[n.node]!) if (name >= 0) return g.names[name];
-  return undefined;
+/** Nazwa najbliższej NAZWANEJ ulicy w promieniu maxM (do SMS-a i komunikatów); chodniki bez nazwy pomijamy. */
+export function nearestStreetName(g: StreetGraph, p: LatLng, maxM = 150): string | undefined {
+  const ci = Math.floor(p.lat / g.cell);
+  const cj = Math.floor(p.lng / g.cell);
+  let best: { name: string; d: number } | undefined;
+  for (let di = -1; di <= 1; di++) {
+    for (let dj = -1; dj <= 1; dj++) {
+      for (const i of g.grid.get(`${ci + di}:${cj + dj}`) ?? []) {
+        const named = g.adj[i]!.find(([, , n]) => n >= 0);
+        if (!named) continue;
+        const d = haversineM(p, pt(g, i));
+        if (d <= maxM && (!best || d < best.d)) best = { name: g.names[named[2]]!, d };
+      }
+    }
+  }
+  return best?.name;
 }
 
 export interface RouteStep {
@@ -218,7 +231,7 @@ export function routeTo(g: StreetGraph | null, from: LatLng, to: LatLng, label =
 
   const points = [from, ...path.map((i) => pt(g, i)), to];
   // kroki: sklejamy krawędzie o tej samej nazwie ulicy
-  const steps: RouteStep[] = [];
+  const steps: RawStep[] = [];
   let curName = path.length > 1 ? edgeName(g, path[0]!, path[1]!) : -1;
   let curDist = s.distanceM;
   let curFrom = 0;
@@ -241,23 +254,53 @@ export function routeTo(g: StreetGraph | null, from: LatLng, to: LatLng, label =
     prevBearing = brg;
   }
   steps.push(makeStep(g, firstWord, curName, curDist + t.distanceM, curFrom));
-  // krótkie odcinki bez nazwy (przejścia, chodniki) doklejamy do poprzedniego kroku
-  const merged: RouteStep[] = [];
-  for (const st of steps) {
-    const last = merged[merged.length - 1];
-    if (last && (!st.street || st.distanceM < 25) && st.street === last.street) last.distanceM += st.distanceM;
-    else merged.push(st);
-  }
+  const merged = simplifySteps(steps);
   const last = merged[merged.length - 1];
   if (last) last.instruction += ` — do celu: ${label}`;
   const distanceM = Math.round(merged.reduce((n, x) => n + x.distanceM, 0));
-  return { points, distanceM, etaMin: Math.ceil(distanceM / SENIOR_WALK_M_PER_MIN), steps: merged.map((x) => ({ ...x, distanceM: Math.round(x.distanceM) })), mode: "graph" };
+  return { points, distanceM, etaMin: Math.ceil(distanceM / SENIOR_WALK_M_PER_MIN), steps: merged, mode: "graph" };
 }
 
-function makeStep(g: StreetGraph, word: string, nameIdx: number, dist: number, fromIndex: number): RouteStep {
+/** Krok w budowie: słowo skrętu trzymamy osobno, polecenie składamy na końcu. */
+type RawStep = RouteStep & { word: string };
+
+function makeStep(g: StreetGraph, word: string, nameIdx: number, dist: number, fromIndex: number): RawStep {
   const street = nameIdx >= 0 ? g.names[nameIdx] : undefined;
-  const where = street ? (word === "Idź" || word === "Idź prosto" ? ` ulicą ${street}` : ` w ul. ${street}`) : word === "Idź" ? " chodnikiem" : "";
-  return { instruction: `${word}${where}, ${Math.round(dist)} m`, distanceM: dist, fromIndex, ...(street ? { street } : {}) };
+  return { word, instruction: "", distanceM: dist, fromIndex, ...(street ? { street } : {}) };
+}
+
+/** „Aleja Niepodległości” zostaje, „Wiktorska” → „ul. Wiktorska”. */
+function streetLabel(name: string): string {
+  return /^(aleja|al\.|plac|pl\.|rondo|skwer|park|bulwar)/i.test(name) ? name : `ul. ${name}`;
+}
+
+/**
+ * Upraszcza kroki dla osoby starszej: odcinki < 40 m (przejścia przez jezdnię, łączniki) doklejamy
+ * do następnego kroku, sąsiednie kroki tą samą ulicą łączymy. Nazwy po myślniku — bez odmiany.
+ */
+export function simplifySteps(steps: readonly RawStep[]): RouteStep[] {
+  const xs = steps.map((s) => ({ ...s }));
+  for (let i = 0; i < xs.length - 1; i++) {
+    if (xs[i]!.distanceM < 40) {
+      const next = xs[i + 1]!;
+      next.distanceM += xs[i]!.distanceM;
+      next.fromIndex = xs[i]!.fromIndex;
+      if (i === 0) next.word = xs[i]!.word;
+      xs.splice(i, 1);
+      i--;
+    }
+  }
+  const out: RawStep[] = [];
+  for (const s of xs) {
+    const prev = out[out.length - 1];
+    if (prev && prev.street === s.street) prev.distanceM += s.distanceM;
+    else out.push(s);
+  }
+  return out.map((s, i) => {
+    const word = i === 0 ? (s.word.startsWith("Idź") ? "Idź" : s.word) : s.word;
+    const where = s.street ? ` — ${streetLabel(s.street)}` : " chodnikiem";
+    return { instruction: `${word}${where}, ${Math.round(s.distanceM)} m`, distanceM: Math.round(s.distanceM), fromIndex: s.fromIndex, ...(s.street ? { street: s.street } : {}) };
+  });
 }
 
 export interface NavigationProgress {
