@@ -54,6 +54,8 @@ flowchart LR
 - Drabina eskalacji L0–L4 (`core/escalation`) to maszyna stanów: alarm → pytanie, `forgot` → przypomnienie, `confused` → kontakt z opiekunem, brak sieci na L3 → karta ICE, brak reakcji → poziom wyżej. Każde przejście trafia do dziennika.
 - LLM jest potrzebny tylko tam, gdzie trzeba zrozumieć język: klasyfikacja odpowiedzi pacjenta (`interpret_answer`), plan poranka, rozmowa, podsumowanie dnia. Gdy model zawiedzie, interpreter ma heurystykę słów kluczowych, a kafelki działają z szablonów.
 
+**Strażnik decyzji (`core/decision`, szczegóły w [DECISION.md](DECISION.md)).** Gdy model jest dostępny, może zaproponować lepszy krok drabiny (`requestDecision`). Czysta funkcja `guardDecision` przyjmuje go albo odrzuca w granicach wyznaczonych przez kod: minimalna pewność, oznaki niepokoju nie pozwalają zejść poniżej L3, cytowania muszą pasować do faktów. Bazą zawsze jest `nextEscalation`. Timeout, zły JSON albo aplikacja w tle dają wynik identyczny z bazą.
+
 **Dlaczego:** alarm nie może zależeć od tego, czy model się załadował. Deterministyczny kod da się przetestować i wytłumaczyć.
 
 ## 4. Offline-first
@@ -72,6 +74,14 @@ flowchart LR
 
 Bielik w Ollamie nie obsługuje `tools` (Ollama zwraca „does not support tools”). `runAgentTurn` ma wtedy tryb **prefetch**: kod sam wywołuje narzędzia read-only (tożsamość, kontakty, plan dnia, kontekst, droga do domu, miejsce pasujące do pytania) i wkleja wyniki razem z polami `source`. Model tylko układa odpowiedź i proponuje akcje. Zasada „fakty tylko z narzędzi” obowiązuje w obu trybach.
 
-## 7. Czarna skrzynka
+## 7. Mały model wymaga zabezpieczeń w kodzie
+
+Wnioski z ewaluacji na Bieliku 4.5B ([eval.md](eval.md), wynik z 7/13 do 13/13):
+- **Bramka intencji:** w rozmowie akcja przechodzi tylko, gdy użytkownik o nią prosi („dodaj”, „odwołaj”, „zadzwoń”). Bielik dopisywał akcje do pytań informacyjnych.
+- **Opis sytuacji na końcu promptu** (aktywne zadanie, cel, odległość do domu), liczony deterministycznie. Fakty giną w długich wynikach narzędzi.
+- **Przykłady w prompcie tylko z placeholderami**, bo model kopiował przykładowe fakty.
+- **Krytyczne ścieżki mają deterministyczne zabezpieczenia:** „nie pamiętam” i zagubienie rozpoznawane ze słów pacjenta, zmiana planu → `add_detour`, plan poranka z godzin i miejsc w tekście, odpowiedź przy `forgot`/`confused` z szablonu z faktów profilu.
+
+## 8. Czarna skrzynka
 
 Każde wywołanie modelu (provider, model, czas, tokeny), narzędzia, propozycja / potwierdzenie / odrzucenie akcji, alarm i zmiana poziomu eskalacji to zdarzenie w dzienniku tylko do dopisywania. Opiekun widzi je w panelu i w JetBrains Air (narzędzie `get_event_log`).

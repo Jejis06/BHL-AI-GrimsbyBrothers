@@ -19,17 +19,17 @@ Hackathon BEST Hacking League — zadanie AI „Lokalni agenci: Modele Odporne n
                            │                                  │ Ollama + Bielik 4.5B          │
                            ▼                                  └──────────────┬────────────────┘
         packages/core (@kotwica/core, czyste TS, bez RN/Node) ◄──────────────┘
-        schema · tools(+RAG) · actions(whitelist) · triggers T1–T5 · escalation L0–L4
+        schema · tools(+RAG) · actions(whitelist) · triggers T1–T5 · escalation L0–L4 · decision guard
         runAgentTurn · LLMProvider (local / ollama-lan / gemini) · sync · log
 ```
 
-Kod wykrywa (wyzwalacze, eskalacja), LLM interpretuje i proponuje akcje z zamkniętej listy, użytkownik potwierdza zapisy. Fakty o pacjencie tylko z narzędzi, zawsze ze źródłem. Szczegóły i uzasadnienia: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Kod wykrywa (wyzwalacze, eskalacja), LLM interpretuje i proponuje akcje z zamkniętej listy, użytkownik potwierdza zapisy. Fakty o pacjencie tylko z narzędzi, zawsze ze źródłem. Szczegóły i uzasadnienia: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), strażnik decyzji modelu: [docs/DECISION.md](docs/DECISION.md), wyniki na Bieliku (13/13 przypadków, średnio 7,6 s na turę na M4): [docs/eval.md](docs/eval.md).
 
 ## Struktura
 
 ```
 packages/core/     @kotwica/core — typy (zod), narzędzia read-only + RAG (BM25), akcje (whitelist),
-                   wyzwalacze T1–T5, eskalacja L0–L4, runAgentTurn, providery LLM, sync, dziennik
+                   wyzwalacze T1–T5, eskalacja L0–L4, strażnik decyzji, runAgentTurn, providery LLM, sync, dziennik
 apps/mobile/       @kotwica/mobile — Expo (React Native), aplikacja pacjenta
 apps/agent/        @kotwica/agent — Node: agent ACP (JetBrains Air) + sync server LAN + eval promptów
 apps/panel/        @kotwica/panel — panel opiekuna (Vite + React)
@@ -56,7 +56,7 @@ docs/              SPEC, architektura, opis danych, ewaluacja, API synchronizacj
 | `npm run ios` | build + uruchomienie w symulatorze iOS (`expo run:ios`) |
 | `npm run agent` | agent ACP po stdio (JetBrains Air) |
 | `npm run agent:serve` | sync server na LAN (port 8787, token w `data/state/token.txt`) |
-| `npm run panel` | panel opiekuna |
+| `npm run panel` | panel opiekuna (http://127.0.0.1:5173; wymaga `agent:serve`) |
 | `npm run acp:smoke -w @kotwica/agent` | test protokołu ACP bez IDE (mock, bez modelu) |
 | `npm run eval -w @kotwica/agent` | ewaluacja promptu na Bieliku przez Ollamę → [docs/eval.md](docs/eval.md) |
 
