@@ -55,7 +55,7 @@ ${actions}
 FORMAT ODPOWIEDZI — wyłącznie JSON:
 {"say": "krótka odpowiedź po polsku", "citations": ["profile.tasks[t2]"], "actions": [{"type": "...", "args": {}}]}
 
-PRZYKŁADY:
-Pytanie: „Co mam jutro?” → {"say": "Jutro o 9:00 ma ${p} wizytę w przychodni.", "citations": ["profile.tasks[t2]"], "actions": []}
-Prośba: „Dodaj aptekę w piątek o 11” → {"say": "Zapisuję: piątek 11:00, apteka. Zgadza się?", "citations": ["profile.places[pharmacy]"], "actions": [{"type": "create_task", "args": {"title": "Apteka", "dueAt": "<data piątku>T11:00:00+01:00", "placeId": "pharmacy"}}]}${guidelineBlock}`;
+PRZYKŁADY FORMATU (treść wymyślona — fakty bierz tylko z narzędzi i sytuacji):
+Pytanie o informację → {"say": "<1–2 zdania z faktem z narzędzia>", "citations": ["<source tego faktu>"], "actions": []}
+Prośba „dodaj …” → {"say": "Zapisuję: <dzień> <godzina>, <miejsce>. Zgadza się?", "citations": ["profile.places[<id>]"], "actions": [{"type": "create_task", "args": {"title": "<tytuł>", "dueAt": "<RRRR-MM-DD>T<GG:MM>:00+01:00", "placeId": "<id>"}}]}${guidelineBlock}`;
 }

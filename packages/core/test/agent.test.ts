@@ -201,7 +201,7 @@ describe("fallbacki trybów (wnioski z eval na Bieliku)", () => {
     const s = situationSummary(profile, { now: iso("11:25"), activeTaskId: "t1", location: { lat: 52.1905, lng: 21.0215, ts: iso("11:25") } });
     expect(s.text).toContain("Kupić jabłka");
     expect(s.text).toContain("POZA znanymi miejscami");
-    expect(s.text).toContain("NIE jest");
+    expect(s.text).toContain("daleko");
     expect(s.source).toContain("profile.tasks[t1]");
   });
   it("interpret_answer: create_task przy zmianie planu → add_detour; no_answer → heurystyka", async () => {
@@ -223,5 +223,25 @@ describe("fallbacki trybów (wnioski z eval na Bieliku)", () => {
     const { extractPlanHeuristic } = await import("../src");
     expect(extractPlanHeuristic("Mam 3 sprawy w aptece", profile, iso("09:00"))).toEqual([]);
     expect(extractPlanHeuristic("o 12:30 apteka", profile, iso("09:00"))).toHaveLength(1);
+  });
+});
+
+describe("urwana lista", () => {
+  it("dwa razy urwana odpowiedź → lista z planu dnia", async () => {
+    const provider = new MockProvider({ replies: [j({ say: "Dziś ma Pan:", citations: [], actions: [] })] });
+    const r = await runAgentTurn(provider, profile, { now: iso("08:00") }, [], "Co mam dziś?", { toolStrategy: "prefetch" });
+    expect(provider.calls).toHaveLength(2);
+    expect(r.response.say).toContain("11:30 Kupić jabłka i chleb na bazarku");
+    expect(r.response.citations).toContain("profile.tasks[t1]");
+  });
+});
+
+describe("morning_plan: data", () => {
+  it("jutrzejsza data od modelu → dziś (chyba że pacjent mówi „jutro”)", async () => {
+    const reply = j({ say: "Ok.", citations: [], actions: [{ type: "create_task", args: { title: "Ewa", dueAt: iso("15:00", "2026-12-07"), placeId: "ewa-home" } }] });
+    const r1 = await runAgentTurn(new MockProvider({ replies: [reply] }), profile, ctx, [], "O 15 idę do Ewy", { mode: "morning_plan", toolStrategy: "prefetch" });
+    expect(r1.response.actions[0]).toMatchObject({ args: { dueAt: iso("15:00") } });
+    const r2 = await runAgentTurn(new MockProvider({ replies: [reply] }), profile, ctx, [], "Jutro o 15 idę do Ewy", { mode: "morning_plan", toolStrategy: "prefetch" });
+    expect(r2.response.actions[0]).toMatchObject({ args: { dueAt: iso("15:00", "2026-12-07") } });
   });
 });

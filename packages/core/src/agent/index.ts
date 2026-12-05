@@ -286,7 +286,9 @@ export function situationSummary(profile: Profile, context: AgentContext): { tex
     lines.push(
       n?.inside
         ? `- Pacjent jest w miejscu [profile.places[${n.id}]]: ${n.name}.`
-        : `- Pacjent jest POZA znanymi miejscami${n ? `; najbliżej [profile.places[${n.id}]]: ${n.name}, ${formatDistancePl(n.distanceM)} (pacjent NIE jest w tym miejscu)` : ""}.`,
+        : n && n.distanceM <= 300
+          ? `- Pacjent jest POZA znanymi miejscami, ${formatDistancePl(n.distanceM)} od miejsca [profile.places[${n.id}]] ${n.name} (NIE jest w nim).`
+          : "- Pacjent jest POZA znanymi miejscami, daleko od nich (nie podawaj nazwy miejsca, w którym jest — nie wiemy).",
     );
     if (d.target?.nav) lines.push(`- Do celu (${d.target.label}): ${formatDistancePl(d.target.nav.distanceM)}, kierunek: ${d.target.nav.direction}.`);
     if (d.home?.nav) lines.push(`- Do domu [profile.places[${d.home.placeId}]]: ${formatDistancePl(d.home.nav.distanceM)}, kierunek: ${d.home.nav.direction}, adres: ${d.home.address}.`);
@@ -329,6 +331,35 @@ export function extractPlanHeuristic(text: string, profile: Profile, now: string
       args: { title: pl.name, dueAt: `${date}T${String(tm.h).padStart(2, "0")}:${String(tm.m).padStart(2, "0")}:00${offset}`, placeId },
     };
   });
+}
+
+/**
+ * Odpowiedź interpretera na „nie pamiętam” / zagubienie — z szablonu, z faktów (cel, opis miejsca, dom).
+ * Spokojna, bez oceniania; dalsze kroki robi drabina eskalacji (L2/L3).
+ */
+export function interpretTemplate(profile: Profile, context: AgentContext, c: "forgot" | "confused"): { say: string; citations: string[] } {
+  const p = honorific(profile);
+  const addr = profile.identity.preferredAddress;
+  const d = getCurrentContext({ profile, context }).data;
+  const task = d.activeTask ? profile.tasks.find((t) => t.id === d.activeTask!.id) : undefined;
+  const pl = task?.placeId ? profile.places.find((x) => x.id === task.placeId) : undefined;
+  const home = profile.places.find((x) => x.kind === "home");
+  if (c === "forgot" && task) {
+    const where = pl ? ` ${pl.name}: ${pl.description}` : "";
+    return {
+      say: `Nic nie szkodzi, ${addr}. Idzie ${p} na: ${task.title.toLowerCase()}${task.why ? ` (${task.why})` : ""}.${where ? ` Miejsce to${where}` : ""}`.slice(0, 600),
+      citations: [`profile.tasks[${task.id}]`, ...(pl ? [`profile.places[${pl.id}]`] : [])],
+    };
+  }
+  const first = profile.contacts[0];
+  const homeNav = d.home?.nav;
+  return {
+    say:
+      `${addr}, jestem z ${p === "Pan" ? "Panem" : "Panią"}. Jest ${p} bezpieczn${p === "Pan" ? "y" : "a"}.` +
+      (homeNav ? ` Dom jest ${formatDistancePl(homeNav.distanceM)} stąd, kierunek: ${homeNav.direction}.` : "") +
+      (first ? ` Możemy zadzwonić do: ${first.name} (${first.relation}).` : ""),
+    citations: [...(home && homeNav ? [`profile.places[${home.id}]`] : []), ...(first ? [`profile.contacts[${first.id}]`] : [])],
+  };
 }
 
 // ---------- pętla agenta ----------
@@ -385,7 +416,8 @@ export async function runAgentTurn(
       buildSystemPrompt(profile, relevant) +
       modePrompt(mode, profile, context) +
       (options.systemExtra ?? "") +
-      (situation ? `\n\n${situation.text}` : ""),
+      (situation ? `\n\n${situation.text}` : "") +
+      (options.actor === "caregiver" ? "" : `\n\nPAMIĘTAJ: mów do pacjenta „${honorific(profile)}” (np. „ma ${honorific(profile)}”), nigdy na „ty”. Tylko fakty z narzędzi i z sytuacji powyżej.`),
   };
   const turn: ChatMessage[] = [{ role: "user", content: userText }];
   const env = { profile, context, guidelines };
@@ -476,6 +508,23 @@ export async function runAgentTurn(
   }
 
   let raw = finalText !== null ? parseAgentResponseRaw(finalText) : null;
+  if (raw?.ok && /:\s*$/.test(raw.say)) {
+    // gramatyka JSON nie pozwala na surowy znak nowej linii — model urywa listę po dwukropku
+    turn.push({ role: "assistant", content: finalText ?? "" });
+    turn.push({ role: "user", content: "Odpowiedź urwała się po dwukropku. Podaj pełną odpowiedź w JEDNEJ linii, pozycje oddzielone średnikami." });
+    const res = await call({ messages: [system, ...history, ...turn], jsonSchema: responseSchema, temperature: 0.1 });
+    const retry = parseAgentResponseRaw(res.text);
+    if (retry.ok && !/:\s*$/.test(retry.say)) raw = retry;
+    else if (raw.ok) {
+      // nadal urwane — dopisz listę z narzędzia (plan dnia), żeby odpowiedź miała treść
+      const t = normalizePl(userText);
+      const date = addDays(localDate(context.now), /pojutrze/.test(t) ? 2 : /jutro/.test(t) ? 1 : 0);
+      const plan = executeTool("get_today_plan", { date }, env);
+      const items = (plan.data as { items: { time: string; title: string }[] }).items;
+      raw = { ...raw, say: `${raw.say} ${items.length ? items.map((i) => `${i.time} ${i.title}`).join("; ") : "brak zaplanowanych zajęć"}.`.slice(0, 600) };
+      plan.source.forEach((src) => usedSources.add(src));
+    }
+  }
   if (!raw || !raw.ok) {
     // jedna próba wymuszenia formatu JSON (bez narzędzi)
     const res = await call({ messages: [system, ...history, ...turn], jsonSchema: responseSchema, temperature: 0.1 });
@@ -504,6 +553,8 @@ export async function runAgentTurn(
     // model bywa niepewny: gdy nie sklasyfikował (albo dał no_answer), a słowa są jednoznaczne — heurystyka
     const h = classifyAnswerHeuristic(userText);
     if (!classification || (classification === "no_answer" && h !== "no_answer")) classification = h;
+    // jednoznaczne „nie pamiętam” / zagubienie — słowa pacjenta ważniejsze niż interpretacja modelu
+    if ((h === "forgot" || h === "confused") && (classification === "forgot" || classification === "confused")) classification = h;
     if (classification === "changed_plan") {
       // zmiana planu = objazd, nie nowe zadanie; brak akcji → miejsce wymienione w odpowiedzi
       rawActions = rawActions.map((a) => {
@@ -515,7 +566,21 @@ export async function runAgentTurn(
         if (placeId) rawActions.push({ type: "add_detour", args: { placeId } });
       }
     }
+    if (classification === "forgot" || classification === "confused") {
+      const t = interpretTemplate(profile, context, classification);
+      say = t.say;
+      citations = t.citations;
+    }
     ev("patient_answer", { text: userText, classification });
+  }
+  if (mode === "morning_plan" && !/(jutro|pojutrze|poniedzial|wtorek|srod|czwart|piat|sobot|niedziel)/.test(normalizePl(userText))) {
+    // plan poranka dotyczy dziś — model czasem wstawia jutrzejszą datę; godzina zostaje
+    const today = localDate(context.now);
+    rawActions = rawActions.map((a) => {
+      const o = a as { type?: unknown; args?: Record<string, unknown> };
+      if (o?.type !== "create_task" || typeof o.args?.dueAt !== "string" || o.args.dueAt.slice(0, 10) === today) return a;
+      return { ...o, args: { ...o.args, dueAt: `${today}${o.args.dueAt.slice(10)}` } };
+    });
   }
   if (mode === "morning_plan" && !rawActions.some((a) => validateAction(a, profile, { now: context.now, actor }).ok)) {
     rawActions = [...rawActions, ...extractPlanHeuristic(userText, profile, context.now)];
