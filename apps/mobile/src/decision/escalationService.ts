@@ -25,6 +25,7 @@ import { appendEvents, getAppState, readJson, writeJson } from "../store/appStor
 import { getActiveProvider, getLlmState } from "../llm/llmService";
 import { executeAction } from "../patient/actions";
 import { say } from "../tts";
+import { isContentless, isEcho } from "../llm/quality";
 
 /**
  * Drabina eskalacji na telefonie wg docs/DECISION.md: „LLM proponuje, kod decyduje”.
@@ -177,8 +178,8 @@ async function doProcess(input: EscalationInput, opts: { answerText?: string; fo
   let g = guardDecision(state, input, proposal, profile, now, { base });
   // Mały model potrafi zwrócić komunikat bez słów (np. "..."). Wtedy odrzucamy całą propozycję
   // i bierzemy wynik strażnika bez modelu (= baza + szablon). TODO(B): ta reguła powinna być w guardDecision.
-  if (proposal && g.sayFromModel && !/\p{L}{3}/u.test(g.say)) {
-    const reason = "komunikat modelu bez treści (filtr mobile)";
+  if (proposal && g.sayFromModel && (isContentless(g.say) || (opts.answerText && isEcho(g.say, opts.answerText)))) {
+    const reason = isContentless(g.say) ? "komunikat modelu bez treści (filtr mobile)" : "model powtórzył słowa pacjenta (filtr mobile)";
     events.push(createEvent("decision_rejected", { provider: proposal.provider, latencyMs: proposal.latencyMs, baseLevel: base.state.level, reason }, { now }));
     g = guardDecision(state, input, null, profile, now, { base });
     g = { ...g, rejectedReason: reason, notes: [...g.notes, reason] };
