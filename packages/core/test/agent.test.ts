@@ -147,3 +147,19 @@ describe("pomocnicze", () => {
     expect(r.ok && r.response.actions).toHaveLength(1);
   });
 });
+
+describe("RAG", () => {
+  it("wbudowane wytyczne: BM25 znajduje sekcję o testowaniu pamięci", async () => {
+    const { DEFAULT_GUIDELINES, searchGuidelinesText } = await import("../src");
+    expect(DEFAULT_GUIDELINES.length).toBeGreaterThan(10);
+    expect(DEFAULT_GUIDELINES.some((c) => /źródła/i.test(c.section))).toBe(false);
+    const hits = searchGuidelinesText("czy mogę zapytać, czy pamięta");
+    expect(hits[0]?.file).toBe("nie-testowac-pamieci.md");
+    expect(searchGuidelinesText("boi się, zagubiony, niepokój")[0]?.file).toBe("uspokajanie.md");
+  });
+  it("prompt systemowy dostaje pasujące fragmenty z cytowaniem pliku i sekcji", async () => {
+    const provider = new MockProvider({ replies: [j({ say: "Jestem z Panem.", citations: [], actions: [] })] });
+    await runAgentTurn(provider, profile, ctx, [], "Boję się, zgubiłem się", { toolStrategy: "prefetch" });
+    expect(provider.calls[0]?.messages[0]?.content).toContain("guidelines/uspokajanie.md#");
+  });
+});

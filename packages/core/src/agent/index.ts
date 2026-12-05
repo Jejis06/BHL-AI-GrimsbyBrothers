@@ -3,7 +3,8 @@ import { ACTION_TYPES, ActionSchema, describeAction, validateAction, type Action
 import { toJsonSchema } from "../jsonSchema";
 import type { AgentContext, Event, Profile } from "../schema";
 import { ToolsUnsupportedError, type ChatMessage, type ChatRequest, type ChatResponse, type LLMProvider, type LLMToolSpec } from "../llm";
-import { executeTool, toolSpecsForLLM, type GuidelineChunk, type ToolResult } from "../tools";
+import { executeTool, rankGuidelines, toolSpecsForLLM, type GuidelineChunk, type ToolResult } from "../tools";
+import { DEFAULT_GUIDELINES } from "../rag";
 import { PatientAnswerClassSchema, honorific, type PatientAnswerClass } from "../escalation";
 import { buildSystemPrompt } from "../prompts";
 import { createEvent } from "../log";
@@ -110,7 +111,10 @@ export interface AgentExtraTool {
 }
 
 export interface AgentTurnOptions {
+  /** Wytyczne komunikacji (RAG); domyślnie DEFAULT_GUIDELINES z data/guidelines. Pusta tablica = bez RAG. */
   guidelines?: readonly GuidelineChunk[];
+  /** Ile najlepiej pasujących fragmentów wytycznych dokleić do promptu (domyślnie 2). */
+  promptGuidelines?: number;
   /** Maks. liczba rund wywołań narzędzi w jednej turze (domyślnie 3). */
   maxToolRounds?: number;
   temperature?: number;
@@ -276,12 +280,14 @@ export async function runAgentTurn(
     return { response, actions: [], toolCalls, events, history, classification: "no_answer", fallback: true };
   }
 
+  const guidelines = options.guidelines ?? DEFAULT_GUIDELINES;
+  const relevant = userText.trim() ? rankGuidelines(guidelines, userText, options.promptGuidelines ?? 2) : [];
   const system: ChatMessage = {
     role: "system",
-    content: buildSystemPrompt(profile, options.guidelines ?? []) + modePrompt(mode, profile, context) + (options.systemExtra ?? ""),
+    content: buildSystemPrompt(profile, relevant) + modePrompt(mode, profile, context) + (options.systemExtra ?? ""),
   };
   const turn: ChatMessage[] = [{ role: "user", content: userText }];
-  const env = { profile, context, ...(options.guidelines ? { guidelines: options.guidelines } : {}) };
+  const env = { profile, context, guidelines };
 
   const call = async (req: ChatRequest): Promise<ChatResponse> => {
     const res = await provider.chat(req);
@@ -355,7 +361,6 @@ export async function runAgentTurn(
       ["get_route_home", {}],
     ];
     if (userText.trim()) calls.push(["get_place", { query: userText }]);
-    if (options.guidelines?.length && userText.trim()) calls.push(["search_guidelines", { query: userText }]);
     for (const t of extraTools) if (t.prefetchArgs) calls.push([t.spec.name, t.prefetchArgs]);
     const results = calls.map(([name, args], i) => `### ${name} ${JSON.stringify(args)}\n${invoke(`pre_${i}`, name, args)}`);
     const places = profile.places.map((p) => ({ id: p.id, name: p.name, kind: p.kind, source: `profile.places[${p.id}]` }));

@@ -13,7 +13,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "guidelines": "node scripts/build-guidelines.mjs"
   },
   "dependencies": {
     "zod": "^4.6.7"

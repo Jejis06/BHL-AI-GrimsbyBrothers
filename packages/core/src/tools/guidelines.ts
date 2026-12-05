@@ -1,4 +1,4 @@
-import { tokenize } from "../text";
+import { Bm25Index } from "../rag/bm25";
 
 /** Fragment wytycznych komunikacji (data/guidelines/*.md), jednostka RAG. */
 export interface GuidelineChunk {
@@ -16,7 +16,8 @@ export function parseGuidelinesMarkdown(file: string, markdown: string): Guideli
   let buf: string[] = [];
   const flush = () => {
     const text = buf.join("\n").trim();
-    if (text) chunks.push({ file, section, text });
+    // sekcja „Źródła” to bibliografia, nie treść do RAG
+    if (text && !/^(źródła|zrodla|sources)$/i.test(section)) chunks.push({ file, section, text });
     buf = [];
   };
   for (const line of markdown.split(/\r?\n/)) {
@@ -36,22 +37,14 @@ export function guidelineSource(c: GuidelineChunk): string {
   return `guidelines/${c.file}#${c.section}`;
 }
 
-/**
- * Proste wyszukiwanie słów kluczowych (MVP wg SPEC §7).
- * TODO(B3): BM25 + lepsza tokenizacja/stemming PL.
- */
+const indexCache = new WeakMap<readonly GuidelineChunk[], Bm25Index<GuidelineChunk>>();
+
+/** Wyszukiwanie BM25 we fragmentach wytycznych (nagłówek sekcji liczony podwójnie). Indeks cache'owany per tablica. */
 export function rankGuidelines(chunks: readonly GuidelineChunk[], query: string, limit = 3): GuidelineChunk[] {
-  const q = tokenize(query);
-  if (q.length === 0) return [];
-  return chunks
-    .map((c) => {
-      const hay = tokenize(`${c.section} ${c.text}`);
-      let score = 0;
-      for (const t of q) for (const h of hay) if (h.startsWith(t) || t.startsWith(h)) score += h === t ? 2 : 1;
-      return { c, score };
-    })
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map((x) => x.c);
+  let index = indexCache.get(chunks);
+  if (!index) {
+    index = new Bm25Index(chunks, (c) => `${c.section} ${c.section} ${c.text}`);
+    indexCache.set(chunks, index);
+  }
+  return index.search(query, limit).map((x) => x.item);
 }
