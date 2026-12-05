@@ -8,6 +8,8 @@ import { HomeScreen } from "./src/screens/HomeScreen";
 import { ChatScreen } from "./src/screens/ChatScreen";
 import { SettingsScreen } from "./src/screens/SettingsScreen";
 import { pc } from "./src/patient/style";
+import { AlarmPanel, useAlarmActive } from "./src/decision/AlarmPanel";
+import { initEscalation, startEscalationTicker } from "./src/decision/escalationService";
 
 type Tab = "home" | "chat" | "settings";
 
@@ -20,9 +22,12 @@ const TABS: { id: Tab; label: string }[] = [
 export default function App() {
   const { ready } = useAppState();
   const [tab, setTab] = useState<Tab>("home");
+  const alarm = useAlarmActive();
 
   useEffect(() => {
     void initStore();
+    void initEscalation();
+    startEscalationTicker();
     // Model ładowany do pamięci od razu po starcie aplikacji (SPEC §6: LLM nie działa w tle).
     void startLlm();
   }, []);
@@ -39,9 +44,11 @@ export default function App() {
           <ActivityIndicator style={{ marginTop: 40 }} />
         ) : (
           <>
-            {tab === "home" && <HomeScreen onOpenChat={() => go("chat")} />}
+            {/* Alarm drabiny zastępuje ekrany pacjenta; Ustawienia (opiekun) zostają dostępne. */}
+            {alarm && tab !== "settings" && <AlarmPanel />}
+            {!alarm && tab === "home" && <HomeScreen onOpenChat={() => go("chat")} />}
             {/* Rozmowa zostaje zamontowana: historia i oczekujące potwierdzenia nie znikają przy zmianie zakładki. */}
-            <View style={{ flex: 1, display: tab === "chat" ? "flex" : "none" }}>
+            <View style={{ flex: 1, display: tab === "chat" && !alarm ? "flex" : "none" }}>
               <ChatScreen />
             </View>
             {tab === "settings" && <SettingsScreen />}

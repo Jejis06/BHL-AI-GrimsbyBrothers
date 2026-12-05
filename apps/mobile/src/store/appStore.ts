@@ -16,6 +16,8 @@ export interface AppSettings {
   ollamaUrl: string;
   ollamaModel: string;
   ttsEnabled: boolean;
+  /** Limit czasu decyzji LLM w drabinie (ms); null = automatycznie wg urządzenia (docs/DECISION.md). */
+  decisionTimeoutMs: number | null;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -23,6 +25,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   ollamaUrl: "http://localhost:11434",
   ollamaModel: "SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0",
   ttsEnabled: true,
+  decisionTimeoutMs: null,
 };
 
 export interface AppState {
@@ -55,13 +58,13 @@ function stateDir(): Directory {
 }
 const file = (name: string) => new File(stateDir(), name);
 
-function writeJson(name: string, value: unknown): void {
+export function writeJson(name: string, value: unknown): void {
   const f = file(name);
   if (!f.exists) f.create();
   f.write(JSON.stringify(value));
 }
 
-async function readJson(name: string): Promise<unknown | undefined> {
+export async function readJson(name: string): Promise<unknown | undefined> {
   const f = file(name);
   if (!f.exists) return undefined;
   try {
