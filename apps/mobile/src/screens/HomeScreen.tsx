@@ -7,6 +7,7 @@ import { say } from "../tts";
 import { BigButton, ConfirmCard } from "../patient/components";
 import { patientStyles, pc } from "../patient/style";
 import { HomeCompass } from "../patient/HomeCompass";
+import { openCrisis } from "../crisis/crisisStore";
 import { OutboxBanner } from "../patient/OutboxBanner";
 import { showIceCard } from "../patient/iceStore";
 import { citationsText, currentContext, routeHome, whereAmIGoing, whoAmI, type TileAnswer } from "../patient/templates";
@@ -56,6 +57,14 @@ export function HomeScreen(props: { onOpenChat: () => void }) {
     <ScrollView ref={scroll} style={s.screen} contentContainerStyle={s.content}>
       <Text style={s.greeting}>Dzień dobry, {profile.identity.preferredAddress}.</Text>
       <OutboxBanner s={s} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Pomóż mi"
+        onPress={() => openCrisis("home")}
+        style={[s.bigButton, { backgroundColor: pc.no, paddingVertical: 24 }]}
+      >
+        <Text style={[s.bigButtonText, { fontSize: s.greeting.fontSize }]}>🆘 Pomóż mi</Text>
+      </Pressable>
       <View style={s.grid}>
         {TILES.map((t) => (
           <Pressable

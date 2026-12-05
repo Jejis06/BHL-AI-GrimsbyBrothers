@@ -33,8 +33,8 @@ export const GEOFENCE_TASK = "kotwica-geofence";
 /** iOS monitoruje maks. 20 regionów na aplikację. */
 const MAX_REGIONS = 20;
 /** Próbki do dziennika rzadko: co 5 min albo po 150 m (bateria + rozmiar dziennika). */
-const LOG_EVERY_MIN = 5;
-const LOG_EVERY_M = 150;
+const LOG_EVERY_MIN = 3;
+const LOG_EVERY_M = 100;
 
 // ---------- zadania w tle (muszą być zdefiniowane w zasięgu globalnym, przed startem aplikacji) ----------
 

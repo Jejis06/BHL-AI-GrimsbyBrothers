@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, Text, TextInput, View } from "react-nati
 import { addMinutesIso, classifyAnswerHeuristic, localTime, type Action, type EscalationEffect, type PatientAnswerClass, type Profile } from "@kotwica/core";
 import { useAppState } from "../store/appStore";
 import { BigButton, ConfirmCard } from "../patient/components";
+import { openCrisis } from "../crisis/crisisStore";
 import { patientStyles, pc, type PatientStyles } from "../patient/style";
 import { citationsText, currentContext, whereAmIGoing } from "../patient/templates";
 import { declineAction, executeAction } from "../patient/actions";
@@ -69,6 +70,7 @@ export function AlarmPanel() {
         e.effects.map((eff, i) => <Effect key={`${eff.type}-${i}`} eff={eff} s={s} profile={profile} onCall={(a) => setCall(a)} />)
       )}
       <OutboxBanner s={s} />
+      <BigButton s={s} title="🆘  Pomóż mi" color={pc.no} onPress={() => openCrisis("alarm")} />
 
       {confirm && !e.busy && <ConfirmCard s={s} action={confirm} onYes={() => yes(confirm, true)} onNo={() => no(confirm, true)} />}
       {call && !confirm && <ConfirmCard s={s} action={call} onYes={() => yes(call, false)} onNo={() => no(call, false)} />}

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { startLlm } from "./src/llm/llmService";
+import { startEmbedding } from "./src/llm/embeddingProvider";
+import { initSync } from "./src/sync/syncService";
 import { initStore, useAppState } from "./src/store/appStore";
 import { stopSpeaking } from "./src/tts";
 import { HomeScreen } from "./src/screens/HomeScreen";
@@ -16,6 +18,9 @@ import { initOutbox } from "./src/patient/outbox";
 import { IceCardModal } from "./src/patient/IceCard";
 import { AppState } from "react-native";
 import { MorningCheckIn } from "./src/monitoring/MorningCheckIn";
+import { useCrisis } from "./src/crisis/crisisStore";
+import { CrisisScreen } from "./src/crisis/CrisisScreen";
+import { NavigatorScreen } from "./src/crisis/NavigatorScreen";
 import { initMonitoringStore, setMonitoring, useMonitoring } from "./src/monitoring/locationStore";
 import { evaluateNow, resumeMonitoring } from "./src/monitoring/monitoringService";
 import { KIND_CHECKIN, onNotificationTap } from "./src/monitoring/notifications";
@@ -37,7 +42,10 @@ export default function App() {
   useEffect(() => {
     // Model ładowany do pamięci od razu po starcie aplikacji (SPEC §6: LLM nie działa w tle).
     void startLlm();
-    void initStore();
+    // Tłumacz (embedding) — mały model, ładowany od razu; bez niego core użyje słów kluczowych.
+    void startEmbedding();
+    // synchronizacja dopiero po wczytaniu profilu i dziennika (inaczej nadpisałaby profil domyślnym)
+    void initStore().then(() => initSync());
     void initOutbox();
     startEscalationTicker();
     void initMonitoringStore().then(resumeMonitoring).then(() => evaluateNow());
@@ -65,6 +73,9 @@ export default function App() {
     };
   }, []);
 
+  const crisis = useCrisis();
+  const crisisOpen = crisis.open;
+
   const go = (t: Tab) => {
     stopSpeaking();
     setTab(t);
@@ -78,11 +89,13 @@ export default function App() {
         ) : (
           <>
             {/* Alarm drabiny zastępuje ekrany pacjenta; Ustawienia (opiekun) zostają dostępne. */}
-            {alarm && tab !== "settings" && <AlarmPanel />}
-            {!alarm && checkInOpen && tab !== "settings" && <MorningCheckIn />}
-            {!alarm && !checkInOpen && tab === "home" && <HomeScreen onOpenChat={() => go("chat")} />}
+            {/* Tryb kryzysowy (Tłumacz/Nawigator) ma pierwszeństwo przed alarmem i ekranami pacjenta. */}
+            {crisisOpen && tab !== "settings" && (crisis.screen === "navigator" ? <NavigatorScreen /> : <CrisisScreen />)}
+            {!crisisOpen && alarm && tab !== "settings" && <AlarmPanel />}
+            {!crisisOpen && !alarm && checkInOpen && tab !== "settings" && <MorningCheckIn />}
+            {!crisisOpen && !alarm && !checkInOpen && tab === "home" && <HomeScreen onOpenChat={() => go("chat")} />}
             {/* Rozmowa zostaje zamontowana: historia i oczekujące potwierdzenia nie znikają przy zmianie zakładki. */}
-            <View style={{ flex: 1, display: tab === "chat" && !alarm && !checkInOpen ? "flex" : "none" }}>
+            <View style={{ flex: 1, display: tab === "chat" && !crisisOpen && !alarm && !checkInOpen ? "flex" : "none" }}>
               <ChatScreen />
             </View>
             {tab === "settings" && <SettingsScreen />}

@@ -1,13 +1,11 @@
 import { useSyncExternalStore } from "react";
 import { Directory, File, Paths } from "expo-file-system";
-import * as SecureStore from "expo-secure-store";
 import { EventSchema, parseProfile, type Event, type LLMProviderId, type Profile } from "@kotwica/core";
 import { demoProfile } from "../profile";
 
 /**
  * Lokalny stan aplikacji (SPEC §3): profil, dziennik zdarzeń (append-only), ustawienia.
  * Trzymane jako pliki JSON w <Documents>/state/ — najprostsze i bez dodatkowych natywnych zależności.
- * Klucz Gemini: tylko w SecureStore (nigdy w pliku).
  */
 
 export interface AppSettings {
@@ -33,17 +31,13 @@ export interface AppState {
   profile: Profile;
   events: Event[];
   settings: AppSettings;
-  hasGeminiKey: boolean;
 }
-
-const GEMINI_KEY = "kotwica.geminiApiKey";
 
 let state: AppState = {
   ready: false,
   profile: demoProfile,
   events: [],
   settings: DEFAULT_SETTINGS,
-  hasGeminiKey: false,
 };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<AppState>) => {
@@ -90,8 +84,9 @@ export async function initStore(): Promise<void> {
   const events = Array.isArray(rawEvents) ? rawEvents.flatMap((e) => (EventSchema.safeParse(e).success ? [e as Event] : [])) : [];
   const rawSettings = (await readJson("settings.json")) as Partial<AppSettings> | undefined;
   const settings = { ...DEFAULT_SETTINGS, ...(rawSettings ?? {}) };
-  const hasGeminiKey = !!(await SecureStore.getItemAsync(GEMINI_KEY).catch(() => null));
-  set({ ready: true, profile, events, settings, hasGeminiKey });
+  // provider "gemini" usunięty z projektu (pivot) — stare ustawienie wraca do modelu w telefonie
+  if (settings.provider === "gemini") settings.provider = "local";
+  set({ ready: true, profile, events, settings });
 }
 
 export function getAppState(): AppState {
@@ -125,16 +120,6 @@ export function updateSettings(patch: Partial<AppSettings>): void {
   const settings = { ...state.settings, ...patch };
   set({ settings });
   writeJson("settings.json", settings);
-}
-
-export async function setGeminiKey(key: string | null): Promise<void> {
-  if (key) await SecureStore.setItemAsync(GEMINI_KEY, key);
-  else await SecureStore.deleteItemAsync(GEMINI_KEY);
-  set({ hasGeminiKey: !!key });
-}
-
-export function getGeminiKey(): Promise<string | null> {
-  return SecureStore.getItemAsync(GEMINI_KEY);
 }
 
 /** Przywraca profil startowy (np. przed demo). Dziennik zostaje — jest append-only. */
