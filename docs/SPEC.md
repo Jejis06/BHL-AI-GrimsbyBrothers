@@ -1,5 +1,7 @@
 # SPEC — „Kotwica”: lokalny asystent pamięci dla osób z chorobą Alzheimera
 
+> **Aktualizacja 6.12 (pivot):** Gemini usunięty (wszystko lokalnie, [ADR 0001](adr/0001-wszystko-lokalnie.md)). Tryb kryzysowy to 6 agentów na 2 urządzeniach: [ARCHITECTURE.md §0](ARCHITECTURE.md). Poniżej oryginalna specyfikacja z początku hackathonu; miejsca o Gemini są historyczne.
+
 > Nazwa robocza: **Kotwica**. Zmieńcie ją w jednym miejscu (`packages/core/src/brand.ts`), jeśli wymyślicie lepszą.
 > Hackathon BEST Hacking League — zadanie AI „Lokalni agenci: Modele Odporne na Kryzys”.
 > Okno pracy: 5.12.2026 12:00 → 6.12.2026 12:00. Prezentacja mailem do **6.12 11:45**.

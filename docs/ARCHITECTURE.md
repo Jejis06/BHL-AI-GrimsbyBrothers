@@ -31,6 +31,26 @@ flowchart LR
   PANEL --> SYNC
 ```
 
+## 0. Tryb kryzysowy: 6 agentów, 2 urządzenia (pivot 6.12)
+
+| Agent | Urządzenie | Wejście → wyjście | Model? |
+|---|---|---|---|
+| Strażnik | telefon | GPS + czas + profil → alarm i poziom drabiny L0–L4 | nie (strażnik może przyjąć propozycję modelu) |
+| Tłumacz | telefon | wypowiedź pacjenta → intencja → 2–4 przyciski | polski embedding `mmlw-e5-small` (k-NN) |
+| Nawigator | telefon | pozycja + cel → trasa ulicami (A* na OSM) i polecenia | nie |
+| Łącznik | telefon | intencja + zasięg + zgody → kogo powiadomić, treść SMS | nie |
+| Tropiciel | laptop | profil + historia + ostatnia pozycja → ranking miejsc | Bielik pisze brief z rankingu |
+| Kronikarz | laptop | profil + dziennik → raport dla policji, podsumowanie, plan | Bielik + szablony |
+
+Przepływ w blackoucie:
+1. Strażnik wykrywa złą trasę i pyta pacjenta.
+2. Tłumacz zamienia odpowiedź na przyciski.
+3. Gdy jest zasięg, Łącznik daje telefon albo SMS jednym dotknięciem.
+4. Bez zasięgu Nawigator prowadzi ulicami do domu albo do zatwierdzonego znanego miejsca.
+5. Opiekunka na laptopie (na baterii, stan z ostatniej synchronizacji w domowym Wi-Fi) pyta Tropiciela „gdzie może być tata?” i drukuje raport Kronikarza dla policji.
+
+Decyzje: [ADR 0003](adr/0003-model-decyzyjny-embedding.md) (embedding), [0004](adr/0004-nawigacja-osm-offline.md) (OSM offline), [0005](adr/0005-sync-tylko-lan.md) (sync w LAN), [0006](adr/0006-tropiciel-kod-liczy.md) (Tropiciel).
+
 ## 1. Fakty tylko z profilu, zawsze ze źródłem
 
 - Prompt systemowy celowo **nie zawiera faktów o pacjencie** (poza formą zwracania się i tonem). Model musi wywołać narzędzie (`get_identity`, `get_today_plan`, …), a każdy wynik narzędzia ma pole `source`, np. `profile.contacts[anna]`.
@@ -61,9 +81,9 @@ flowchart LR
 ## 4. Offline-first
 
 - Główny model działa na telefonie (llama.rn + Bielik GGUF). Profil, zadania i dziennik są lokalne.
-- `LLMProvider` ma trzy implementacje i kolejność awaryjną `local → ollama-lan → gemini`. Ollama i Gemini są w core jako czysty `fetch`, więc ten sam kod działa na telefonie i w Node.
+- `LLMProvider` ma implementacje lokalne: `local` (llama.rn na telefonie) i `ollama-lan` (Ollama na laptopie, czysty `fetch` w core). Ten sam kod działa na telefonie i w Node.
 - Synchronizacja z komputerem opiekuna jest opcjonalna (LAN, token z kodu QR). Profil opiekuna wygrywa, a zadania pacjenta i zdarzenia są dopisywane po `id`. W terenie telefon działa sam.
-- Gemini to tylko awaryjny provider do pracy na danych syntetycznych — mówimy o tym otwarcie na prezentacji.
+- Żadnych usług chmurowych. Pierwsza wersja miała Gemini jako awaryjny provider; usunęliśmy go ([ADR 0001](adr/0001-wszystko-lokalnie.md)).
 
 ## 5. Cross-platform i cienkie powłoki
 

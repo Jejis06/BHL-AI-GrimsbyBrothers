@@ -1,89 +1,94 @@
 # Kotwica
 
-**Lokalny asystent pamięci dla osób z chorobą Alzheimera**, działający w 100% offline — także podczas kryzysu infrastruktury (blackout, brak sieci, brak chmury).
+[![CI](https://github.com/Jejis06/BHL-AI-GrimsbyBrothers/actions/workflows/ci.yml/badge.svg)](https://github.com/Jejis06/BHL-AI-GrimsbyBrothers/actions/workflows/ci.yml)
 
-Aplikacja mobilna z lokalnym LLM (Bielik przez llama.rn) zna pacjenta z ustrukturyzowanego profilu, odpowiada na pytania „kim jestem / po co wyszedłem / dokąd idę / jak wrócić”, sama się odzywa w nietypowych sytuacjach i dobiera reakcję (przypomnienie, eskalacja, karta ICE).
+**Lokalny system wieloagentowy, który w blackoucie pomaga osobie z chorobą Alzheimera wrócić bezpiecznie do domu, a jej opiekunowi ją odnaleźć. Bez internetu i bez chmury.**
+
+Pan Jan, 78 lat, wychodzi do lekarza i w połowie drogi nie wie, po co wyszedł. W tym samym czasie w Warszawie nie ma prądu ani sieci. Pan Jan ma dwa blackouty naraz: w mieście i w głowie.
+
+- **Telefon pacjenta:**
+  - sam się odzywa, gdy pan Jan idzie w złą stronę;
+  - rozumie odpowiedź („nie wiem, boję się”) i zamienia ją na kilka dużych przycisków;
+  - gdy jest jeszcze zasięg, proponuje telefon albo gotowy SMS do bliskich;
+  - prowadzi ulicami offline do domu albo do znanego miejsca.
+- **Laptop opiekunki:** zna z historii miejsca, w których tata bywa. W blackoucie odpowiada na „gdzie może być tata?” rankingiem ze źródłami, przygotowuje raport dla policji i rozmawia przez lokalny model.
+
+Wszystko przetwarzamy lokalnie, bo to bardzo prywatne dane.
 
 Hackathon BEST Hacking League — zadanie AI „Lokalni agenci: Modele Odporne na Kryzys”.
+Dla agentów AI i recenzentów: **[AGENTS.md](AGENTS.md)** (mapa „agent → kod → testy”).
 
-📄 **Specyfikacja (źródło prawdy): [docs/SPEC.md](docs/SPEC.md)** · instrukcje dla agentów AI: [CLAUDE.md](CLAUDE.md) · zbiory danych: [docs/DATASET.md](docs/DATASET.md)
+## 6 agentów, 2 urządzenia, 0 chmury
 
-## Architektura
-
-```
-┌──────────── TELEFON (apps/mobile, Expo) ────────────┐      ┌──────── MAC OPIEKUNA ────────┐
-│ kafelki · czat · TTS · karta ICE · geofence          │ LAN  │ apps/agent  ACP → JetBrains   │
-│ llama.rn + Bielik GGUF (LLMProvider "local")         │◄────►│             Air (stdio)       │
-│ profil + dziennik lokalnie                           │ QR + │ apps/agent  --serve (sync)    │
-└──────────────────────────┬───────────────────────────┘token │ apps/panel  panel opiekuna    │
-                           │                                  │ Ollama + Bielik 4.5B          │
-                           ▼                                  └──────────────┬────────────────┘
-        packages/core (@kotwica/core, czyste TS, bez RN/Node) ◄──────────────┘
-        schema · tools(+RAG) · actions(whitelist) · triggers T1–T5 · escalation L0–L4 · decision guard
-        runAgentTurn · LLMProvider (local / ollama-lan / gemini) · sync · log
-```
-
-Kod wykrywa (wyzwalacze, eskalacja), LLM interpretuje i proponuje akcje z zamkniętej listy, użytkownik potwierdza zapisy. Fakty o pacjencie tylko z narzędzi, zawsze ze źródłem. Szczegóły i uzasadnienia: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), strażnik decyzji modelu: [docs/DECISION.md](docs/DECISION.md), wyniki na Bieliku (13/13 przypadków, średnio 7,6 s na turę na M4): [docs/eval.md](docs/eval.md).
-
-## Struktura
+| Agent | Gdzie | Co robi | Silnik | Kod |
+|---|---|---|---|---|
+| Strażnik | telefon | wykrywa złą trasę, nieznane miejsce, spóźnienie, wyjście w nocy; drabina L0–L4 | kod + strażnik decyzji modelu | [triggers](packages/core/src/triggers) · [escalation](packages/core/src/escalation) · [decision](packages/core/src/decision) |
+| Tłumacz | telefon | wypowiedź pacjenta → intencja → 2–4 klikane opcje | polski model embeddingowy (126 MB) + słowa kluczowe | [interpreter](packages/core/src/interpreter) |
+| Nawigator | telefon | trasa piesza po ulicach offline, polecenia po polsku | A* na grafie OpenStreetMap | [navigator](packages/core/src/navigator) · [data/osm](data/osm) |
+| Łącznik | telefon | kogo powiadomić i gotowy SMS (położenie tylko za zgodą) | kod + stan od Tłumacza | [liaison](packages/core/src/liaison) |
+| Tropiciel | laptop | „gdzie może być?”: ranking z planu, nawyków i historii | kod liczy, Bielik pisze | [tracker](packages/core/src/tracker) · [places](packages/core/src/places) |
+| Kronikarz | laptop | raport dla policji, podsumowanie dnia, plan na jutro | kod + Bielik | [chronicle](packages/core/src/chronicle) |
 
 ```
-packages/core/     @kotwica/core — typy (zod), narzędzia read-only + RAG (BM25), akcje (whitelist),
-                   wyzwalacze T1–T5, eskalacja L0–L4, strażnik decyzji, runAgentTurn, providery LLM, sync, dziennik
-apps/mobile/       @kotwica/mobile — Expo (React Native), aplikacja pacjenta
-apps/agent/        @kotwica/agent — Node: agent ACP (JetBrains Air) + sync server LAN + eval promptów
-apps/panel/        @kotwica/panel — panel opiekuna (Vite + React)
-data/profiles/     syntetyczny profil pacjenta
-data/guidelines/   wytyczne komunikacji z osobą z demencją (RAG, ze źródłami)
-data/gpx/          trasy demo do symulacji lokalizacji
-docs/              SPEC, architektura, opis danych, ewaluacja, API synchronizacji
+┌──────── TELEFON PACJENTA (apps/mobile, Expo) ────────┐  domowe  ┌──── LAPTOP OPIEKUNKI ─────────────────┐
+│ Strażnik · Tłumacz · Nawigator · Łącznik             │  Wi-Fi   │ Tropiciel · Kronikarz                  │
+│ llama.rn: Bielik GGUF + mmlw-e5-small (embedding)    │◄────────►│ apps/panel  mapa, analityka, czat      │
+│ graf ulic OSM offline · karta ICE · kolejka SMS      │ QR+token │ apps/agent  sync LAN + ACP (JetBrains) │
+└───────────────────────────┬──────────────────────────┘          │ Ollama + Bielik 4.5B                    │
+                            ▼                                     └──────────────────┬─────────────────────┘
+          packages/core (@kotwica/core) — czyste TypeScript, ten sam kod na obu urządzeniach ◄──┘
 ```
 
-## Wymagania
+Zasada: **kod wykrywa, model interpretuje, człowiek zatwierdza.** Fakty o pacjencie pochodzą tylko z narzędzi, zawsze ze źródłem. Uzasadnienie: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), decyzje: [docs/adr](docs/adr).
 
-- Node.js ≥ 22.13 (wymóg Expo SDK 58), npm (workspaces)
-- iOS: Xcode + symulator (dev build Expo, nie Expo Go)
-- Mac opiekuna: [Ollama](https://ollama.com) + `ollama pull SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0`
+## Liczby (zmierzone)
 
-## Komendy (z roota)
+| Co | Wynik | Gdzie |
+|---|---|---|
+| Tłumacz: zrozumienie swobodnych wypowiedzi (57 nowych) | słowa kluczowe 56% → **hybryda z polskim embeddingiem 74% w ~4 ms** (Bielik 4.5B: 79% w ~750 ms) | [eval.md](docs/eval.md) |
+| Agent rozmowy na Bieliku 4.5B (13 scenariuszy) | 7/13 → **13/13** po zabezpieczeniach w kodzie | [eval.md](docs/eval.md) |
+| Nawigator: trasa dom → przychodnia na prawdziwych ulicach | 1046 m, 6 poleceń, **2 ms** | `osm-routes.test.ts` |
+| Model decyzyjny na telefonie | **126 MB** (GGUF Q8_0, zgodność z oryginałem cos 0,9999) | [convert-embedding-model.sh](apps/agent/scripts/convert-embedding-model.sh) |
+| Testy | **164** testy vitest + smoke ACP w CI | [CI](.github/workflows/ci.yml) |
+
+## Uruchomienie
+
+Wymagania: Node.js ≥ 22.13, npm. Do części AI na laptopie: [Ollama](https://ollama.com) + `ollama pull SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0`. Do telefonu: Xcode i dev build Expo.
 
 | Komenda | Co robi |
 |---|---|
 | `npm install` | instaluje wszystkie workspace'y |
-| `npm run typecheck` | TypeScript we wszystkich workspace'ach |
-| `npm test` | testy vitest w `packages/core` (akcje, wyzwalacze, eskalacja, agent, trasy GPX) |
-| `npm run mobile` | Expo dev server (`apps/mobile`) |
-| `npm run ios` | build + uruchomienie w symulatorze iOS (`expo run:ios`) |
-| `npm run agent` | agent ACP po stdio (JetBrains Air) |
-| `npm run agent:serve` | sync server na LAN (port 8787, token w `data/state/token.txt`) |
-| `npm run panel` | panel opiekuna (http://127.0.0.1:5173; wymaga `agent:serve`) |
-| `npm run acp:smoke -w @kotwica/agent` | test protokołu ACP bez IDE (mock, bez modelu) |
-| `npm run eval -w @kotwica/agent` | ewaluacja promptu na Bieliku przez Ollamę → [docs/eval.md](docs/eval.md) |
+| `npm run typecheck` / `npm test` | TypeScript we wszystkich aplikacjach / 164 testy core |
+| `npm run agent:serve` | serwer w domowej sieci: synchronizacja z telefonem, analityka, Tropiciel, czat (port 8787) |
+| `npm run panel` | panel opiekunki: http://127.0.0.1:5173 (wymaga `agent:serve`) |
+| `npm run ios` | aplikacja pacjenta w symulatorze iOS |
+| `npm run agent` | agent ACP po stdio do JetBrains IDE (opcjonalnie, `apps/agent/README.md`) |
+| `npm run eval -w @kotwica/agent` | ewaluacja agenta rozmowy na Bieliku |
+| `npx tsx apps/agent/scripts/eval-intents.ts` | ewaluacja Tłumacza (wymaga `llama-server` z modelem embeddingowym) |
 
-## Tryby LLM (`LLMProvider`)
+Demo z ustalonym „teraz”:
 
-| Provider | Gdzie | Uwagi |
-|---|---|---|
-| `local` | telefon, llama.rn + Bielik GGUF | domyślny, w 100% offline |
-| `ollama-lan` | Ollama na Macu (z telefonu przez LAN, w ACP lokalnie) | ten sam Bielik 4.5B; na Macu `OLLAMA_HOST=0.0.0.0` dla telefonu |
-| `gemini` | chmura (Google) | **tylko awaryjnie i tylko na danych syntetycznych**; klucz w `GEMINI_API_KEY` / secure storage |
-| `mock` | testy | deterministyczne odpowiedzi bez modelu |
+```bash
+KOTWICA_NOW=2026-12-06T10:40:00+01:00 npm run agent:serve
+```
 
-Kolejność awaryjna: `local → ollama-lan → gemini`. Bielik w Ollamie nie obsługuje natywnych tool calls, więc agent sam przechodzi w tryb *prefetch* (kod woła narzędzia i wkleja wyniki ze źródłami).
+Przy pierwszym starcie serwer wgrywa 14 dni syntetycznej historii pana Jana (`data/history`).
 
-## JetBrains Air (ACP) — krok po kroku
+## Struktura
 
-1. `npm install`, uruchomiona Ollama z Bielikiem (patrz wyżej).
-2. Dopisz wpis „Kotwica” z [apps/agent/acp.example.json](apps/agent/acp.example.json) do `~/.jetbrains/acp.json` (nie nadpisuj pliku; ścieżki absolutne; `command` = wynik `which node`).
-3. Zrestartuj IDE, wybierz agenta **Kotwica** i zapytaj: „Jakie zadania ma pan Jan jutro?”, „Dodaj wizytę u dr Nowak w czwartek 10:00”, „Pokaż dziennik alarmów z dziś”.
-4. Zapisy pokazują okno zgody; po „Zapisz” profil dostaje nową wersję, a dziennik zdarzenie `action_confirmed`.
-
-Pełna instrukcja: [apps/agent/README.md](apps/agent/README.md). Synchronizacja telefonu: [docs/sync-api.md](docs/sync-api.md).
-
-## Praca zespołowa
-
-Dwie osoby, każda z własnym agentem AI, branche `feat/<obszar>-<rzecz>`, PR do `main`. Własność katalogów i workflow: [CLAUDE.md](CLAUDE.md), SPEC §12.
+```
+packages/core/   @kotwica/core — agenci, narzędzia ze źródłami, akcje (whitelist), RAG, routing, sync, dziennik
+apps/mobile/     aplikacja pacjenta (Expo, llama.rn)
+apps/agent/      serwer w LAN + agent ACP + skrypty (historia, ewaluacje, konwersja modelu)
+apps/panel/      panel opiekunki (Vite + React)
+data/            profil, historia 14 dni, graf ulic OSM, wytyczne (RAG), trasy GPX, zbiór testowy
+docs/            ARCHITECTURE, ADR, DATASET, eval, sync-api, SPEC
+```
 
 ## Prywatność
 
-Dane pacjenta nie opuszczają urządzeń (telefon ↔ komputer opiekuna przez LAN). Modele `*.gguf`, `.env` i klucze API nie trafiają do repozytorium.
+- Dane pacjenta nie opuszczają domu: telefon synchronizuje się z laptopem tylko w domowym Wi-Fi.
+- Żadnych usług chmurowych: modele działają lokalnie, a Gemini usunęliśmy z projektu.
+- Położenie trafia w SMS-ie tylko do osób, którym opiekunka dała zgodę.
+- Zbiory danych są syntetyczne albo otwarte: [docs/DATASET.md](docs/DATASET.md).
+- Modele (`*.gguf`), `.env` i klucze nie trafiają do repozytorium.
