@@ -56,6 +56,8 @@ interface Session {
   id: string;
   history: ChatMessage[];
   abort: AbortController | null;
+  /** Zadanie czekające na godzinę (z poprzedniej tury). */
+  pendingAction?: unknown;
 }
 
 export interface AcpAgentOptions {
@@ -214,6 +216,7 @@ export function createAcpAgent(opts: AcpAgentOptions) {
           systemExtra: operatorPrompt(profile, context),
           eventLog,
           prefetchDays: 7,
+          ...(session.pendingAction ? { pendingAction: session.pendingAction } : {}),
           // na desktopie sensowne są tylko zapisy w profilu; reszta (telefon, TTS, karta ICE) działa w aplikacji
           allowedActions: ["create_task", "update_task_status"],
           onTool: (t) => {
@@ -230,6 +233,7 @@ export function createAcpAgent(opts: AcpAgentOptions) {
         });
         events.push(...turn.events);
         session.history = turn.history.slice(-20);
+        session.pendingAction = turn.pendingAction;
         log(`tura: tryb=${turn.strategy ?? "native"}, akcje=${turn.actions.length}${turn.fallback ? ", fallback" : ""}`);
 
         await streamText(client, sid, turn.response.say, signal);
@@ -240,7 +244,10 @@ export function createAcpAgent(opts: AcpAgentOptions) {
         for (const v of turn.actions) {
           if (signal.aborted) break;
           if (!v.ok) {
-            await streamText(client, sid, `\n\nOdrzucono niepoprawną akcję: ${v.errors.join("; ")}.`, signal);
+            // odrzucenia przez zabezpieczenia (bez prośby, brak godziny) są tylko w dzienniku — odpowiedź już o to pyta
+            if (!v.errors.some((e) => /bez prośby|brak godziny/.test(e))) {
+              await streamText(client, sid, `\n\nOdrzucono niepoprawną akcję: ${v.errors.join("; ")}.`, signal);
+            }
             continue;
           }
           if (isProfileWriteAction(v.action)) {

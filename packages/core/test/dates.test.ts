@@ -77,3 +77,66 @@ describe("dziennik w trybie prefetch", () => {
     expect(r.response.citations[0]).toMatch(/^log\.events\[/);
   });
 });
+
+describe("bez wymyślonych faktów w zapisie (z testu w IDE)", () => {
+  const reply = JSON.stringify({
+    say: "Kiedy dokładnie? Proszę podać godzinę i miejsce.",
+    citations: [],
+    actions: [{ type: "create_task", args: { title: "Wizyta u proktologa", dueAt: "2026-12-15T09:00:00+01:00", placeId: "clinic", why: "badanie" } }],
+  });
+  it("„w piątek mam proktologa” bez godziny → brak zapisu, pytanie o godzinę", async () => {
+    const r = await runAgentTurn(new MockProvider({ replies: [reply] }), profile, { now: NOW }, [], "prosze dodaj mi ze w piatek mam proktologa", {
+      toolStrategy: "prefetch",
+      actor: "caregiver",
+    });
+    expect(r.response.actions).toEqual([]);
+    expect(r.actions[0]).toMatchObject({ ok: false });
+    expect(r.response.say).toBe("O której godzinie ma być „Wizyta u proktologa” (piątek 11.12)? Zapiszę po podaniu godziny.");
+  });
+  it("odpowiedź z godziną w kolejnej turze → zapis na piątek, bez wymyślonej przychodni", async () => {
+    const history = [
+      { role: "user" as const, content: "prosze dodaj mi ze w piatek mam proktologa" },
+      { role: "assistant" as const, content: "O której godzinie?" },
+    ];
+    const r = await runAgentTurn(new MockProvider({ replies: [reply] }), profile, { now: NOW }, history, "o 12:30", { toolStrategy: "prefetch", actor: "caregiver" });
+    expect(r.response.actions).toEqual([{ type: "create_task", args: { title: "Wizyta u proktologa", dueAt: "2026-12-11T12:30:00+01:00", why: "badanie" } }]);
+  });
+  it("miejsce wymienione rodzajem („u lekarza”, „w przychodni”) zostaje", async () => {
+    const { groundTaskFacts } = await import("../src");
+    const a = { type: "create_task", args: { title: "X", dueAt: "2026-12-11T10:00:00+01:00", placeId: "clinic" } };
+    expect(groundTaskFacts(a, "w piątek o 10 u lekarza", profile)).toEqual({ ok: true, action: a });
+    const g = groundTaskFacts(a, "w piątek o 10 apteka", profile) as { ok: true; action: { args: Record<string, unknown> } };
+    expect("placeId" in g.action.args).toBe(false);
+  });
+});
+
+describe("kontekst poprzedniej wypowiedzi tylko po pytaniu agenta", () => {
+  it("po zwykłej odpowiedzi nowe pytanie nie dziedziczy prośby o zapis", async () => {
+    const history = [
+      { role: "user" as const, content: "dodaj w piątek o 10 proktologa" },
+      { role: "assistant" as const, content: "Zapisano." },
+    ];
+    const reply = JSON.stringify({ say: "Ok.", citations: [], actions: [{ type: "create_task", args: { title: "X", dueAt: "2026-12-11T10:00:00+01:00" } }] });
+    const r = await runAgentTurn(new MockProvider({ replies: [reply] }), profile, { now: NOW }, history, "jakie mam zadania?", { toolStrategy: "prefetch" });
+    expect(r.response.actions).toEqual([]);
+  });
+});
+
+describe("dopytanie o godzinę", () => {
+  it("tura 1 zwraca pendingAction, tura 2 („o 12:30”) zapisuje piątek 12:30 nawet bez akcji od modelu", async () => {
+    const first = JSON.stringify({ say: "Kiedy?", citations: [], actions: [{ type: "create_task", args: { title: "Wizyta u proktologa", dueAt: "2026-12-15T09:00:00+01:00", placeId: "clinic" } }] });
+    const r1 = await runAgentTurn(new MockProvider({ replies: [first] }), profile, { now: NOW }, [], "prosze dodaj mi ze w piatek mam proktologa", { toolStrategy: "prefetch", actor: "caregiver" });
+    expect(r1.pendingAction).toBeDefined();
+    const second = JSON.stringify({ say: "Nie znalazłem wydarzenia o 12:30.", citations: [], actions: [] });
+    const r2 = await runAgentTurn(new MockProvider({ replies: [second] }), profile, { now: NOW }, r1.history, "o 12:30", {
+      toolStrategy: "prefetch",
+      actor: "caregiver",
+      pendingAction: r1.pendingAction,
+    });
+    expect(r2.response.actions).toEqual([{ type: "create_task", args: { title: "Wizyta u proktologa", dueAt: "2026-12-11T12:30:00+01:00" } }]);
+    expect(r2.response.say).toBe("Zapisuję: Nowe zadanie: Wizyta u proktologa, piątek 11.12 o 12:30. Zgadza się?");
+    expect(r2.pendingAction).toBeUndefined();
+    expect(r2.response.citations).toEqual([]);
+    expect(r1.response.citations).toEqual([]);
+  });
+});
