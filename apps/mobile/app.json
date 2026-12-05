@@ -8,7 +8,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.grimsbybrothers.kotwica"
+      "bundleIdentifier": "com.grimsbybrothers.kotwica",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Kotwica łączy się z komputerem opiekuna w domowej sieci (model językowy i synchronizacja)."
+      }
     },
     "android": {
       "adaptiveIcon": {
