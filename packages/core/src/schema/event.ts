@@ -14,6 +14,10 @@ export const EventTypeSchema = z.enum([
   "escalation_level",
   "location_sample",
   "sync",
+  // model decyzyjny (core/decision): LLM proponuje krok drabiny, strażnik w kodzie przyjmuje lub odrzuca
+  "decision_proposed",
+  "decision_accepted",
+  "decision_rejected",
 ]);
 export type EventType = z.infer<typeof EventTypeSchema>;
 

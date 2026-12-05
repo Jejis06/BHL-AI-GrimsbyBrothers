@@ -84,6 +84,80 @@ export function escalationTexts(profile: Profile) {
   };
 }
 
+/** Efekty (UI/TTS/telefon) dla danego poziomu drabiny — te same szablony, co w nextEscalation. */
+export function escalationEffects(s: EscalationState, profile: Profile): EscalationEffect[] {
+  const texts = escalationTexts(profile);
+  const first = profile.contacts[0];
+  switch (s.level) {
+    case 0:
+      return [];
+    case 1:
+      return [{ type: "ask", text: texts.ask }];
+    case 2:
+      return [
+        { type: "remind", ...(s.taskId ? { taskId: s.taskId } : {}), ...(s.placeId ? { placeId: s.placeId } : {}) },
+        { type: "suggest_route_home" },
+        { type: "speak", text: texts.remind },
+      ];
+    case 3:
+      return s.network === "offline"
+        ? [{ type: "queue_message", ...(first ? { contactId: first.id } : {}), text: `${profile.identity.firstName} ${profile.identity.lastName} potrzebuje pomocy (alarm Kotwicy).` }]
+        : [{ type: "contact_caregiver", ...(first ? { contactId: first.id } : {}) }, { type: "speak", text: texts.contact }];
+    case 4:
+      return [
+        { type: "show_ice_card" },
+        { type: "speak", text: texts.ice },
+        { type: "speak", text: texts.passerby, loud: true },
+      ];
+  }
+}
+
+export interface TransitionOptions {
+  /** Stan, na którym budujemy (np. z ustawionym trigger/taskId); domyślnie `from`. */
+  base?: EscalationState;
+  /** Efekty doklejane przed efektami poziomu (np. snooze). */
+  extra?: EscalationEffect[];
+}
+
+/**
+ * Przejście na wskazany poziom (czysta funkcja): nowy stan, efekty poziomu, zdarzenie escalation_level.
+ * Reguła bezpieczeństwa: L3 bez sieci → od razu L4 (wiadomość do bliskich zostaje w kolejce).
+ */
+export function transitionTo(
+  from: EscalationState,
+  to: EscalationLevel,
+  reason: string,
+  profile: Profile,
+  now: string,
+  opts: TransitionOptions = {},
+): EscalationOutput {
+  const base = opts.base ?? from;
+  const events: Event[] = [];
+  let next: EscalationState = {
+    ...base,
+    level: to,
+    since: now,
+    attemptsAtLevel: 0,
+    lastPromptAt: to === 1 ? now : base.lastPromptAt,
+    ...(to === 0 ? { trigger: null } : {}),
+  };
+  if (to === 0) {
+    delete next.taskId;
+    delete next.placeId;
+  }
+  events.push(createEvent("escalation_level", { from: from.level, to, reason, trigger: base.trigger }, { now }));
+  let effects = [...(opts.extra ?? []), ...escalationEffects(next, profile)];
+  if (to === 3 && next.network === "offline") {
+    next = { ...next, level: 4 };
+    events.push(createEvent("escalation_level", { from: 3, to: 4, reason: NO_NETWORK_L3_REASON, trigger: base.trigger }, { now }));
+    effects = [...effects, ...escalationEffects(next, profile)];
+  }
+  return { state: next, effects, events };
+}
+
+/** Powód w dzienniku dla przejścia „brak sieci na L3 → L4”. */
+export const NO_NETWORK_L3_REASON = "brak sieci na L3";
+
 /**
  * Maszyna stanów drabiny eskalacji (czysta funkcja), SPEC §6:
  * - alarm (trigger) z L0 → L1 (lub wyżej, wg suggestedLevel); T5 → pytanie poranne, bez zmiany poziomu,
@@ -102,58 +176,9 @@ export function nextEscalation(
   const texts = escalationTexts(profile);
   const noAnswer = { ...DEFAULT_NO_ANSWER_MIN, ...opts.noAnswerMin };
   const now = input.now;
-  const offline = (s: EscalationState) => s.network === "offline";
 
-  const effectsFor = (s: EscalationState): EscalationEffect[] => {
-    const first = profile.contacts[0];
-    switch (s.level) {
-      case 0:
-        return [];
-      case 1:
-        return [{ type: "ask", text: texts.ask }];
-      case 2:
-        return [
-          { type: "remind", ...(s.taskId ? { taskId: s.taskId } : {}), ...(s.placeId ? { placeId: s.placeId } : {}) },
-          { type: "suggest_route_home" },
-          { type: "speak", text: texts.remind },
-        ];
-      case 3:
-        return offline(s)
-          ? [{ type: "queue_message", ...(first ? { contactId: first.id } : {}), text: `${profile.identity.firstName} ${profile.identity.lastName} potrzebuje pomocy (alarm Kotwicy).` }]
-          : [{ type: "contact_caregiver", ...(first ? { contactId: first.id } : {}) }, { type: "speak", text: texts.contact }];
-      case 4:
-        return [
-          { type: "show_ice_card" },
-          { type: "speak", text: texts.ice },
-          { type: "speak", text: texts.passerby, loud: true },
-        ];
-    }
-  };
-
-  const go = (to: EscalationLevel, reason: string, base: EscalationState = state, extra: EscalationEffect[] = []): EscalationOutput => {
-    const events = [] as EscalationOutput["events"];
-    let next: EscalationState = {
-      ...base,
-      level: to,
-      since: now,
-      attemptsAtLevel: 0,
-      lastPromptAt: to === 1 ? now : base.lastPromptAt,
-      ...(to === 0 ? { trigger: null } : {}),
-    };
-    if (to === 0) {
-      delete next.taskId;
-      delete next.placeId;
-    }
-    events.push(createEvent("escalation_level", { from: state.level, to, reason, trigger: base.trigger }, { now }));
-    let effects = [...extra, ...effectsFor(next)];
-    // L3 bez sieci → od razu L4 (wiadomość zostaje w kolejce)
-    if (to === 3 && offline(next)) {
-      next = { ...next, level: 4 };
-      events.push(createEvent("escalation_level", { from: 3, to: 4, reason: "brak sieci na L3", trigger: base.trigger }, { now }));
-      effects = [...effects, ...effectsFor(next)];
-    }
-    return { state: next, effects, events };
-  };
+  const go = (to: EscalationLevel, reason: string, base: EscalationState = state, extra: EscalationEffect[] = []): EscalationOutput =>
+    transitionTo(state, to, reason, profile, now, { base, extra });
 
   const stay = (s: EscalationState = state, effects: EscalationEffect[] = []): EscalationOutput => ({ state: s, effects, events: [] });
   const up = (reason: string) => (state.level >= 4 ? stay() : go((state.level + 1) as EscalationLevel, reason));
@@ -198,7 +223,7 @@ export function nextEscalation(
       return state.level === 2 ? go(3, "dalsze oddalanie się na L2") : stay();
     case "network": {
       const s: EscalationState = { ...state, network: input.online ? "online" : "offline" };
-      if (!input.online && state.level === 3) return go(4, "brak sieci na L3", s);
+      if (!input.online && state.level === 3) return go(4, NO_NETWORK_L3_REASON, s);
       return stay(s);
     }
     case "reset":

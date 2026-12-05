@@ -3,7 +3,8 @@ import { ACTION_TYPES, ActionSchema, describeAction, validateAction, type Action
 import { toJsonSchema } from "../jsonSchema";
 import type { AgentContext, Event, Profile } from "../schema";
 import { ToolsUnsupportedError, type ChatMessage, type ChatRequest, type ChatResponse, type LLMProvider, type LLMToolSpec } from "../llm";
-import { executeTool, rankGuidelines, toolSpecsForLLM, type GuidelineChunk, type ToolResult } from "../tools";
+import { executeTool, getCurrentContext, rankGuidelines, toolSpecsForLLM, type GuidelineChunk, type ToolResult } from "../tools";
+import { formatDistancePl } from "../geo";
 import { DEFAULT_GUIDELINES } from "../rag";
 import { PatientAnswerClassSchema, honorific, type PatientAnswerClass } from "../escalation";
 import { buildSystemPrompt } from "../prompts";
@@ -244,7 +245,7 @@ Dodaj pole "classification" z jedną wartością:
 - remembers — wie, dokąd idzie i po co (np. „tak, idę do apteki”),
 - forgot — nie pamięta (np. „nie wiem”, „zapomniałem”),
 - confused — jest zagubiony, przestraszony, nie wie gdzie jest,
-- changed_plan — świadomie zmienił plan (np. „idę najpierw do Ewy”) → zaproponuj add_detour,
+- changed_plan — świadomie zmienił plan (np. „idę najpierw do Ewy”) → akcja add_detour z placeId miejsca (NIE create_task),
 - no_answer — brak sensownej odpowiedzi.
 "say": jedno lub dwa krótkie, spokojne zdania do pacjenta. Nie oceniaj. Nie testuj pamięci.`;
     case "morning_plan":
@@ -252,6 +253,7 @@ Dodaj pole "classification" z jedną wartością:
 ${when}
 Wiadomość użytkownika to plan pacjenta na dziś. Dla każdej czynności z godziną zaproponuj create_task (dueAt dziś, placeId z listy miejsc, jeśli pasuje).
 Gdy ${p} idzie gdzieś teraz — add_detour. Nie wymyślaj godzin: jeśli brak godziny, zapytaj w "say".
+Przykład: „O 12 idę do apteki” → "actions": [{"type": "create_task", "args": {"title": "Apteka", "dueAt": "${date}T12:00:00${offset}", "placeId": "<id apteki z listy miejsc>"}}]
 "say": krótko powtórz plan do potwierdzenia.`;
     case "daily_summary":
       return `\n\nTRYB: KRONIKARZ (dla opiekuna).
@@ -259,6 +261,74 @@ ${when}
 Napisz krótkie podsumowanie dnia pacjenta dla opiekuna na podstawie dziennika zdarzeń i planu dnia (3–6 zdań, trzecia osoba).
 Wymień alarmy, eskalacje, potwierdzone zmiany planu. Bez akcji ("actions": []).`;
   }
+}
+
+// ---------- sytuacja teraz (krótko, na górze kontekstu) ----------
+
+/**
+ * Zwięzły opis bieżącej sytuacji ze źródłami — małe modele gubią fakty w długich wynikach narzędzi.
+ * Liczone deterministycznie z get_current_context.
+ */
+export function situationSummary(profile: Profile, context: AgentContext): { text: string; source: string[] } {
+  const r = getCurrentContext({ profile, context });
+  const d = r.data;
+  const lines = [`- Teraz: ${DAY_NAMES_PL[isoDayOfWeek(d.date)]} ${d.date}, godz. ${d.time}.`];
+  if (d.activeTask) {
+    const t = profile.tasks.find((x) => x.id === d.activeTask!.id);
+    const pl = t?.placeId ? profile.places.find((x) => x.id === t.placeId) : undefined;
+    lines.push(
+      `- Aktywne zadanie [profile.tasks[${d.activeTask.id}]]: „${d.activeTask.title}” o ${localTime(d.activeTask.dueAt)}` +
+        `${d.activeTask.why ? `, po co: ${d.activeTask.why}` : ""}${pl ? `, miejsce [profile.places[${pl.id}]]: ${pl.name} (${pl.description})` : ""}.`,
+    );
+  } else lines.push("- Brak aktywnego zadania.");
+  if (d.location) {
+    const n = d.nearestPlace;
+    lines.push(
+      n?.inside
+        ? `- Pacjent jest w miejscu [profile.places[${n.id}]]: ${n.name}.`
+        : `- Pacjent jest POZA znanymi miejscami${n ? `; najbliżej [profile.places[${n.id}]]: ${n.name}, ${formatDistancePl(n.distanceM)} (pacjent NIE jest w tym miejscu)` : ""}.`,
+    );
+    if (d.target?.nav) lines.push(`- Do celu (${d.target.label}): ${formatDistancePl(d.target.nav.distanceM)}, kierunek: ${d.target.nav.direction}.`);
+    if (d.home?.nav) lines.push(`- Do domu [profile.places[${d.home.placeId}]]: ${formatDistancePl(d.home.nav.distanceM)}, kierunek: ${d.home.nav.direction}, adres: ${d.home.address}.`);
+  } else lines.push("- Lokalizacja nieznana.");
+  return { text: `SYTUACJA TERAZ (fakty ze źródłami w nawiasach):\n${lines.join("\n")}`, source: r.source };
+}
+
+/** Miejsca wymienione w tekście (także „do Ewy” → mieszkanie Ewy), bez domu. */
+export function placesMentioned(text: string, profile: Profile): string[] {
+  const refs = inferCitations(text, profile);
+  const ids = new Set(refs.flatMap((s) => /^profile\.places\[(.+)\]$/.exec(s)?.[1] ?? []));
+  for (const s of refs) {
+    const cid = /^profile\.contacts\[(.+)\]$/.exec(s)?.[1];
+    const c = cid ? profile.contacts.find((x) => x.id === cid) : undefined;
+    if (!c) continue;
+    const first = normalizePl(c.name.split(/\s+/)[0] ?? "").slice(0, 2);
+    for (const pl of profile.places) if (pl.kind === "friend" && normalizePl(pl.name).split(/\s+/).some((w) => w.startsWith(first))) ids.add(pl.id);
+  }
+  return [...ids].filter((id) => profile.places.find((p) => p.id === id)?.kind !== "home");
+}
+
+/**
+ * Plan z wolnego tekstu bez modelu (fallback planisty): pary „godzina + miejsce”, np. „o 15 do Ewy”.
+ * Zwraca surowe akcje create_task (walidacja jak zwykle).
+ */
+export function extractPlanHeuristic(text: string, profile: Profile, now: string): unknown[] {
+  const t = normalizePl(text);
+  const offset = /([+-]\d\d:\d\d|Z)$/.exec(now)?.[1] ?? "+01:00";
+  const times = [...t.matchAll(/(?:\bo\s+|\b)(\d{1,2})(?:[:.](\d{2}))?(?=\b)/g)]
+    .map((m) => ({ h: Number(m[1]), m: m[2] ? Number(m[2]) : 0, idx: m.index ?? 0, explicit: /\bo\s+$/.test(t.slice(0, (m.index ?? 0) + 2)) || !!m[2] }))
+    .filter((x) => x.explicit && x.h <= 23 && x.m <= 59);
+  const places = placesMentioned(text, profile);
+  if (times.length === 0 || places.length === 0) return [];
+  const date = localDate(now);
+  return places.slice(0, times.length).map((placeId, i) => {
+    const tm = times[i]!;
+    const pl = profile.places.find((p) => p.id === placeId)!;
+    return {
+      type: "create_task",
+      args: { title: pl.name, dueAt: `${date}T${String(tm.h).padStart(2, "0")}:${String(tm.m).padStart(2, "0")}:00${offset}`, placeId },
+    };
+  });
 }
 
 // ---------- pętla agenta ----------
@@ -307,9 +377,15 @@ export async function runAgentTurn(
 
   const guidelines = options.guidelines ?? DEFAULT_GUIDELINES;
   const relevant = userText.trim() ? rankGuidelines(guidelines, userText, options.promptGuidelines ?? 2) : [];
+  const situation = mode === "daily_summary" ? null : situationSummary(profile, context);
+  situation?.source.forEach((src) => usedSources.add(src));
   const system: ChatMessage = {
     role: "system",
-    content: buildSystemPrompt(profile, relevant) + modePrompt(mode, profile, context) + (options.systemExtra ?? ""),
+    content:
+      buildSystemPrompt(profile, relevant) +
+      modePrompt(mode, profile, context) +
+      (options.systemExtra ?? "") +
+      (situation ? `\n\n${situation.text}` : ""),
   };
   const turn: ChatMessage[] = [{ role: "user", content: userText }];
   const env = { profile, context, guidelines };
@@ -379,10 +455,10 @@ export async function runAgentTurn(
     const date = localDate(context.now);
     const days = options.prefetchDays ?? 2;
     const calls: [string, Record<string, unknown>][] = [
+      ["get_current_context", {}],
       ["get_identity", {}],
       ["get_contacts", {}],
       ...Array.from({ length: days }, (_, i): [string, Record<string, unknown>] => ["get_today_plan", { date: addDays(date, i) }]),
-      ["get_current_context", {}],
       ["get_route_home", {}],
     ];
     if (userText.trim()) calls.push(["get_place", { query: userText }]);
@@ -425,8 +501,24 @@ export async function runAgentTurn(
     rawActions = [];
   }
   if (mode === "interpret_answer") {
-    classification ??= classifyAnswerHeuristic(userText);
+    // model bywa niepewny: gdy nie sklasyfikował (albo dał no_answer), a słowa są jednoznaczne — heurystyka
+    const h = classifyAnswerHeuristic(userText);
+    if (!classification || (classification === "no_answer" && h !== "no_answer")) classification = h;
+    if (classification === "changed_plan") {
+      // zmiana planu = objazd, nie nowe zadanie; brak akcji → miejsce wymienione w odpowiedzi
+      rawActions = rawActions.map((a) => {
+        const o = a as { type?: unknown; args?: Record<string, unknown> };
+        return o?.type === "create_task" && typeof o.args?.placeId === "string" ? { type: "add_detour", args: { placeId: o.args.placeId } } : a;
+      });
+      if (!rawActions.some((a) => (a as { type?: unknown })?.type === "add_detour")) {
+        const placeId = placesMentioned(userText, profile)[0];
+        if (placeId) rawActions.push({ type: "add_detour", args: { placeId } });
+      }
+    }
     ev("patient_answer", { text: userText, classification });
+  }
+  if (mode === "morning_plan" && !rawActions.some((a) => validateAction(a, profile, { now: context.now, actor }).ok)) {
+    rawActions = [...rawActions, ...extractPlanHeuristic(userText, profile, context.now)];
   }
 
   citations = sanitizeCitations(citations, usedSources, profile, say, strategy, actionRefs(rawActions));
@@ -519,7 +611,12 @@ export function inferCitations(say: string, profile: Profile): string[] {
   const word = (w: string) => {
     const n = normalizePl(w);
     if (n.length < 3 || GENERIC_WORDS.has(n)) return false;
-    const prefix = n.length <= 4 ? n.slice(0, 3) : n.slice(0, Math.max(4, n.length - 2));
+    // krótkie imiona: „Ewa” → „Ewy”, „Ewie” (prefiks bez ostatniej litery, ale tylko krótkie słowa)
+    if (n.length <= 4) {
+      const prefix = n.slice(0, n.length - 1);
+      return words.some((x) => x.startsWith(prefix) && x.length <= n.length + 2);
+    }
+    const prefix = n.slice(0, Math.max(4, n.length - 2));
     return words.some((x) => x.startsWith(prefix));
   };
   const anyWord = (phrase: string, min = 4) => phrase.split(/\s+/).some((w) => normalizePl(w).length >= min && word(w));
@@ -534,7 +631,10 @@ export function inferCitations(say: string, profile: Profile): string[] {
   for (const pl of profile.places) {
     const street = (pl.address.split(",")[0] ?? "").replace(/^ul\.\s*/i, "");
     const streetName = street.replace(/[\d\s/.m]+$/i, "").trim();
-    const hit = pl.kind === "home" ? raw(street) || (streetName.length >= 4 && word(streetName.split(/\s+/)[0]!)) : anyWord(pl.name, 5) || raw(street);
+    const hit =
+      pl.kind === "home"
+        ? raw(street) || (streetName.length >= 4 && word(streetName.split(/\s+/)[0]!)) || /\b(do )?domu\b/.test(text)
+        : anyWord(pl.name, 5) || raw(street) || (pl.kind === "friend" && anyWord(pl.name, 3));
     if (hit) out.push(`profile.places[${pl.id}]`);
   }
   for (const t of profile.tasks) {

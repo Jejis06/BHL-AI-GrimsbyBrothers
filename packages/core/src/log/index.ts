@@ -23,6 +23,9 @@ export interface EventPayloadMap {
   escalation_level: { from: number; to: number; reason: string; [k: string]: unknown };
   location_sample: { lat: number; lng: number; accuracyM?: number; [k: string]: unknown };
   sync: { direction: "push" | "pull"; ok: boolean; [k: string]: unknown };
+  decision_proposed: { provider: string; model?: string; latencyMs: number; proposal: unknown; [k: string]: unknown };
+  decision_accepted: { provider: string; latencyMs: number; baseLevel: number; level: number; reason: string; [k: string]: unknown };
+  decision_rejected: { provider: string; latencyMs: number; baseLevel: number; reason: string; [k: string]: unknown };
 }
 
 export interface CreateEventOptions {
