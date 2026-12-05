@@ -56,3 +56,14 @@ export interface LLMProvider {
   ready(): Promise<boolean>;
   chat(req: ChatRequest): Promise<ChatResponse>;
 }
+
+/**
+ * Rzucany przez provider, gdy model nie obsługuje natywnych wywołań narzędzi
+ * (np. Bielik w Ollama: 400 "does not support tools"). runAgentTurn przechodzi wtedy na tryb prefetch.
+ */
+export class ToolsUnsupportedError extends Error {
+  constructor(readonly model: string) {
+    super(`Model ${model} nie wspiera narzędzi`);
+    this.name = "ToolsUnsupportedError";
+  }
+}

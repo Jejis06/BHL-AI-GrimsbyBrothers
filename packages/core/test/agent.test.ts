@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+import { MockProvider, ToolsUnsupportedError, classifyAnswerHeuristic, createEvent, parseAgentResponse, runAgentTurn, type AgentContext, type ChatRequest } from "../src";
+import { iso, profile } from "./helpers";
+
+const ctx: AgentContext = { now: iso("09:00") };
+const j = (o: unknown) => JSON.stringify(o);
+
+describe("runAgentTurn — native", () => {
+  it("woła narzędzie, potem zwraca odpowiedź z cytowaniem i zdarzeniami", async () => {
+    const provider = new MockProvider({
+      replies: [
+        { text: "", toolCalls: [{ id: "c1", name: "get_contacts", arguments: {} }] },
+        j({ say: "Pana córka to Anna.", citations: [], actions: [] }),
+      ],
+    });
+    const r = await runAgentTurn(provider, profile, ctx, [], "Kto jest moją córką?");
+    expect(r.response.say).toBe("Pana córka to Anna.");
+    expect(r.response.citations).toContain("profile.contacts[anna]");
+    expect(r.strategy).toBe("native");
+    expect(r.toolCalls).toHaveLength(1);
+    expect(r.events.map((e) => e.type)).toEqual(["llm_call", "tool_call", "llm_call"]);
+    expect(r.history).toHaveLength(2);
+    // druga runda dostała wynik narzędzia
+    expect(provider.calls[1]?.messages.some((m) => m.role === "tool" && m.content.includes("Anna"))).toBe(true);
+  });
+
+  it("maks. 3 rundy narzędzi, ostatnia z wymuszonym JSON schema", async () => {
+    const provider = new MockProvider({
+      replies: [(req: ChatRequest) => (req.jsonSchema ? j({ say: "Dobrze.", citations: [], actions: [] }) : { text: "", toolCalls: [{ id: "x", name: "get_identity", arguments: {} }] })],
+    });
+    const r = await runAgentTurn(provider, profile, ctx, [], "?");
+    expect(provider.calls).toHaveLength(4);
+    expect(provider.calls[3]?.jsonSchema).toBeDefined();
+    expect(provider.calls[3]?.tools).toBeUndefined();
+    expect(r.toolCalls).toHaveLength(3);
+  });
+
+  it("waliduje akcje: whitelist, profil, tryb; loguje proposed/rejected", async () => {
+    const provider = new MockProvider({
+      replies: [
+        j({
+          say: "Zapisuję wizytę.",
+          citations: ["profile.places[clinic]", "profile.places[atlantyda]"],
+          actions: [
+            { type: "create_task", args: { title: "Wizyta", dueAt: iso("10:00", "2026-12-07"), placeId: "clinic" } },
+            { type: "delete_everything", args: {} },
+            { type: "update_task_status", args: { taskId: "t2", status: "cancelled" } },
+          ],
+        }),
+      ],
+    });
+    const r = await runAgentTurn(provider, profile, ctx, [], "Dodaj wizytę jutro o 10");
+    expect(r.actions.map((a) => a.ok)).toEqual([true, false, false]);
+    expect(r.response.actions).toHaveLength(1);
+    expect(r.response.citations).toEqual(["profile.places[clinic]"]);
+    expect(r.events.filter((e) => e.type === "action_proposed")).toHaveLength(1);
+    expect(r.events.filter((e) => e.type === "action_rejected")).toHaveLength(2);
+  });
+
+  it("niepoprawny JSON → ponowna próba → szablon z telefonem do córki", async () => {
+    const provider = new MockProvider({ replies: ["to nie jest json", "nadal nie"] });
+    const r = await runAgentTurn(provider, profile, ctx, [], "Gdzie mieszkam?");
+    expect(r.fallback).toBe(true);
+    expect(r.response.say).toContain("Anna Kowalska");
+    expect(r.response.citations).toEqual(["profile.contacts[anna]"]);
+    expect(provider.calls).toHaveLength(2);
+  });
+
+  it("toleruje tekst wokół JSON i brak pól citations/actions", async () => {
+    const provider = new MockProvider({ replies: ['Oto odpowiedź:\n```json\n{"say": "Jutro idzie Pan na bazarek."}\n```'] });
+    const r = await runAgentTurn(provider, profile, ctx, [], "Co jutro?");
+    expect(r.fallback).toBeUndefined();
+    expect(r.response.say).toBe("Jutro idzie Pan na bazarek.");
+    expect(r.response.citations).toContain("profile.places[market]");
+  });
+});
+
+describe("runAgentTurn — prefetch", () => {
+  it("ToolsUnsupportedError → kod sam woła narzędzia i wkleja wyniki", async () => {
+    const provider = new MockProvider({
+      replies: [
+        (req: ChatRequest) => {
+          if (req.tools) throw new ToolsUnsupportedError("bielik");
+          return j({ say: "Nazywa się Pan Jan Kowalski.", citations: ["profile.identity"], actions: [] });
+        },
+      ],
+    });
+    const r = await runAgentTurn(provider, profile, ctx, [], "Jak się nazywam?");
+    expect(r.strategy).toBe("prefetch");
+    expect(r.toolCalls.map((t) => t.name)).toEqual(expect.arrayContaining(["get_identity", "get_contacts", "get_today_plan", "get_route_home"]));
+    const sys = provider.calls.at(-1)!.messages.find((m) => m.role === "system" && m.content.startsWith("WYNIKI NARZĘDZI"));
+    expect(sys?.content).toContain("Kowalski");
+    expect(r.response.citations).toEqual(["profile.identity"]);
+  });
+});
+
+describe("runAgentTurn — tryby", () => {
+  it("interpret_answer: klasyfikacja z modelu + add_detour", async () => {
+    const provider = new MockProvider({
+      replies: [
+        j({ say: "Dobrze, idzie Pan do Ewy.", citations: [], actions: [{ type: "add_detour", args: { placeId: "ewa-home" } }], classification: "changed_plan" }),
+      ],
+    });
+    const r = await runAgentTurn(provider, profile, ctx, [], "Idę najpierw do Ewy", { mode: "interpret_answer", toolStrategy: "prefetch" });
+    expect(r.classification).toBe("changed_plan");
+    expect(r.actions[0]).toMatchObject({ ok: true, requiresConfirmation: false });
+    expect(r.events.some((e) => e.type === "patient_answer" && e.payload.classification === "changed_plan")).toBe(true);
+  });
+
+  it("interpret_answer: pusta odpowiedź = no_answer bez modelu; błędny JSON = heurystyka", async () => {
+    const p = new MockProvider();
+    expect((await runAgentTurn(p, profile, ctx, [], "  ", { mode: "interpret_answer" })).classification).toBe("no_answer");
+    expect(p.calls).toHaveLength(0);
+    const bad = new MockProvider({ replies: ["???"] });
+    const r = await runAgentTurn(bad, profile, ctx, [], "nie pamiętam", { mode: "interpret_answer", toolStrategy: "prefetch" });
+    expect(r.classification).toBe("forgot");
+  });
+
+  it("interpret_answer nie pozwala na create_task", async () => {
+    const provider = new MockProvider({
+      replies: [j({ say: "Ok.", citations: [], actions: [{ type: "create_task", args: { title: "X", dueAt: iso("12:00") } }], classification: "remembers" })],
+    });
+    const r = await runAgentTurn(provider, profile, ctx, [], "tak", { mode: "interpret_answer", toolStrategy: "prefetch" });
+    expect(r.actions[0]?.ok).toBe(false);
+  });
+
+  it("daily_summary: dziennik jako narzędzie, bez akcji", async () => {
+    const log = [createEvent("trigger_fired", { trigger: "T2_moving_away", reason: "x" }, { now: iso("10:00") })];
+    const provider = new MockProvider({ replies: [j({ say: "O 10:00 był alarm T2.", citations: [], actions: [{ type: "speak", args: { text: "x" } }] })] });
+    const r = await runAgentTurn(provider, profile, ctx, [], "Podsumuj dzień", { mode: "daily_summary", toolStrategy: "prefetch", eventLog: log });
+    expect(r.toolCalls.some((t) => t.name === "get_event_log")).toBe(true);
+    expect(r.actions[0]?.ok).toBe(false);
+    expect(r.response.actions).toEqual([]);
+  });
+});
+
+describe("pomocnicze", () => {
+  it("classifyAnswerHeuristic", () => {
+    expect(classifyAnswerHeuristic("Tak, idę do apteki")).toBe("remembers");
+    expect(classifyAnswerHeuristic("Nie pamiętam")).toBe("forgot");
+    expect(classifyAnswerHeuristic("nie wiem gdzie jestem, boję się")).toBe("confused");
+    expect(classifyAnswerHeuristic("Idę najpierw do Ewy")).toBe("changed_plan");
+    expect(classifyAnswerHeuristic("")).toBe("no_answer");
+  });
+  it("parseAgentResponse pomija niepoprawne akcje", () => {
+    const r = parseAgentResponse(j({ say: "x", citations: [], actions: [{ type: "speak", args: { text: "a" } }, { type: "hack" }] }));
+    expect(r.ok && r.response.actions).toHaveLength(1);
+  });
+});

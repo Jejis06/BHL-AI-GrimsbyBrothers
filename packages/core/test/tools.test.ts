@@ -100,7 +100,10 @@ describe("agent / llm / prompts", () => {
 
   it("parseAgentResponse odrzuca akcje spoza whitelisty", () => {
     expect(parseAgentResponse('```json\n{"say":"Dobrze.","citations":[],"actions":[]}\n```').ok).toBe(true);
-    expect(parseAgentResponse('{"say":"x","citations":[],"actions":[{"type":"hack","args":{}}]}').ok).toBe(false);
+    // akcje spoza whitelisty są pomijane (nie wykonamy ich), reszta odpowiedzi zostaje
+    const r = parseAgentResponse('{"say":"x","citations":[],"actions":[{"type":"hack","args":{}}]}');
+    expect(r.ok && r.response.actions).toEqual([]);
+    expect(parseAgentResponse('{"citations":[]}').ok).toBe(false);
   });
 
   it("buildSystemPrompt zawiera formę zwracania się i narzędzia", () => {
