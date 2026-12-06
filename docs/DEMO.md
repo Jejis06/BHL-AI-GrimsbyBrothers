@@ -37,7 +37,7 @@ Jeśli zostanie czas, w zakładce **Asystent** pytamy: „Tata nie wrócił do d
 
 | Co padło | Co robimy |
 |---|---|
-| Telefon / symulator | Nagranie zapasowe przystanków 3–6. |
+| Telefon / symulator | Nagranie zapasowe przystanków 3–6. Bez nagrania: `npx tsx apps/agent/scripts/phone-scenario.ts` w terminalu. Ten sam potok co w aplikacji (Strażnik na trasie GPX → Tłumacz → przyciski → SMS → Nawigator do Ewy) zajmuje kilka sekund; z polskim modelem uruchom wcześniej `llama-server -m models/mmlw-e5-small-q8_0.gguf --embedding --pooling cls --port 8090`. |
 | Ollama / Bielik | Panel działa bez modelu: mapa, Tropiciel i raport liczy kod. Czat pomijamy. |
 | Panel | Slajd 9 ma ranking i źródła. Mówimy z niego. |
 | Projektor / sieć na sali | Wszystko działa offline, z laptopa. |
