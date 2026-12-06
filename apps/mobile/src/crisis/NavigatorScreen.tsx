@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import * as Location from "expo-location";
 import Svg, { Circle, G, Line, Path, Polygon, Polyline } from "react-native-svg";
-import { createEvent, formatDistancePl, honorific, navigablePlaces, routeProgress, routeTo, type LatLng, type Route, type StreetGraph } from "@kotwica/core";
+import { bearingDeg, createEvent, formatDistancePl, haversineM, honorific, navigablePlaces, routeProgress, routeTo, type LatLng, type Route, type StreetGraph } from "@kotwica/core";
 import { nowIso } from "../clock";
 import { appendEvents, useAppState } from "../store/appStore";
 import { useMonitoring } from "../monitoring/locationStore";
@@ -135,7 +135,7 @@ export function NavigatorScreen() {
     );
   }
 
-  const arrow = progress ? progress.bearingDeg - (heading ?? 0) : 0;
+  const arrow = progress && route && here ? lookAheadBearing(route, here, progress.bearingDeg) - (heading ?? 0) : 0;
   const mapW = width - 32;
 
   return (
@@ -196,6 +196,29 @@ function BackButtons({ s }: { s: ReturnType<typeof patientStyles> }) {
       </Pressable>
     </View>
   );
+}
+
+/**
+ * Kierunek strzałki: do pierwszego punktu trasy co najmniej LOOK_AHEAD_M przed pacjentem.
+ * routeProgress (core) celuje w następny węzeł, który bywa kilka metrów obok — wtedy strzałka „kręci się”
+ * (np. pokazuje wschód, choć trasa idzie na północ). TODO(B): przenieść do routeProgress.
+ */
+const LOOK_AHEAD_M = 25;
+function lookAheadBearing(route: Route, here: LatLng, fallback: number): number {
+  const pts = route.points;
+  let best = 0;
+  let bestD = Infinity;
+  pts.forEach((p, i) => {
+    const d = haversineM(here, p);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  for (let i = best; i < pts.length; i++) {
+    if (haversineM(here, pts[i]!) >= LOOK_AHEAD_M) return bearingDeg(here, pts[i]!);
+  }
+  return fallback;
 }
 
 function ArrowSvg({ rotation, size }: { rotation: number; size: number }) {
