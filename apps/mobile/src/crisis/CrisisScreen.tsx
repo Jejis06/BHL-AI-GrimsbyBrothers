@@ -7,6 +7,7 @@ import { useNetwork } from "../monitoring/network";
 import { getClassifier, noteClassifyLatency } from "../llm/embeddingProvider";
 import { BigButton } from "../patient/components";
 import { patientStyles, pc } from "../patient/style";
+import { Icon, type IconName } from "../patient/icons";
 import { currentContext } from "../patient/templates";
 import { executeAction } from "../patient/actions";
 import { showIceCard } from "../patient/iceStore";
@@ -16,7 +17,7 @@ import { sendLiaisonSms } from "./liaison";
 
 const PHRASES = ["Nie wiem, gdzie jestem", "Boję się", "Chcę do domu", "Zadzwoń do córki", "Idę do Ewy", "Wszystko dobrze"];
 
-const KIND_ICON: Record<CrisisOption["kind"], string> = { navigate: "🧭", call: "📞", sms: "✉️", ice: "🪪", calm: "🤝" };
+const KIND_ICON: Record<CrisisOption["kind"], IconName> = { navigate: "navigation", call: "phone", sms: "message", ice: "shield", calm: "heart" };
 
 /**
  * Tryb kryzysowy — Tłumacz (core: interpreter). Wypowiedź → intencja (embedding albo słowa kluczowe)
@@ -123,11 +124,12 @@ export function CrisisScreen() {
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
       <View style={[s.row, { justifyContent: "space-between", alignItems: "center" }]}>
         <Text style={[s.sub, { flex: 1 }]}>{net.online ? "Jest zasięg" : "Brak zasięgu — wszystko działa w telefonie"}</Text>
-        <Pressable accessibilityRole="button" onPress={() => (stopSpeaking(), closeCrisis())} style={{ padding: 8 }}>
-          <Text style={s.sub}>Zamknij ✕</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Zamknij" onPress={() => (stopSpeaking(), closeCrisis())} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 20, backgroundColor: pc.mint }}>
+          <Icon name="close" size={18} color={pc.primary} />
+          <Text style={[s.sub, { color: pc.primary, fontWeight: "700" }]}>Zamknij</Text>
         </Pressable>
       </View>
-      <Text style={s.greeting}>{intent ? "Rozumiem. Co robimy?" : `${addr}, co się dzieje?`}</Text>
+      <Text style={s.hero}>{intent ? "Rozumiem. Co robimy?" : `${addr}, co się dzieje?`}</Text>
 
       {busy && (
         <View style={[s.row, { alignItems: "center" }]}>
@@ -141,7 +143,7 @@ export function CrisisScreen() {
           <Text style={s.answerText}>{note}</Text>
         </View>
       )}
-      {smsFor && <BigButton s={s} title={`✉️  Wyślij SMS z miejscem: ${profile.contacts.find((c) => c.id === smsFor)?.name.split(" ")[0] ?? ""}`} onPress={() => void sms(smsFor)} />}
+      {smsFor && <BigButton s={s} icon="message" title={`Wyślij SMS z miejscem: ${profile.contacts.find((c) => c.id === smsFor)?.name.split(" ")[0] ?? ""}`} onPress={() => void sms(smsFor)} />}
       <View style={{ gap: 12 }}>
         {options.map((o, i) => (
           <Pressable
@@ -149,11 +151,13 @@ export function CrisisScreen() {
             accessibilityRole="button"
             accessibilityLabel={o.label}
             onPress={() => void choose(o)}
-            style={[s.bigButton, { paddingVertical: 22, backgroundColor: i === 0 ? pc.primary : "#1f3f73" }]}
+            style={[s.listRow, i === 0 && { backgroundColor: pc.primary, borderColor: pc.primary }]}
           >
-            <Text style={[s.bigButtonText, { fontSize: s.greeting.fontSize }]}>
-              {KIND_ICON[o.kind]} {o.label}
-            </Text>
+            <View style={[s.listIcon, { backgroundColor: i === 0 ? "rgba(255,255,255,0.16)" : pc.mint }]}>
+              <Icon name={KIND_ICON[o.kind]} size={28} color={i === 0 ? "#fff" : pc.primary} />
+            </View>
+            <Text style={[s.listText, { fontSize: s.listText.fontSize - 2 }, i === 0 && { color: "#fff" }]}>{o.label}</Text>
+            <Icon name="chevron" size={24} color={i === 0 ? "#fff" : pc.muted} />
           </Pressable>
         ))}
       </View>
@@ -161,7 +165,7 @@ export function CrisisScreen() {
       <Text style={[s.sub, { marginTop: 8 }]}>Proszę dotknąć albo napisać:</Text>
       <View style={[s.row, { flexWrap: "wrap" }]}>
         {PHRASES.map((p) => (
-          <Pressable key={p} accessibilityRole="button" onPress={() => void understand(p)} style={[s.bigButton, s.bigButtonSecondary, { paddingVertical: 12, flexGrow: 0 }]}>
+          <Pressable key={p} accessibilityRole="button" onPress={() => void understand(p)} style={{ paddingVertical: 12, paddingHorizontal: 16, borderRadius: 24, backgroundColor: pc.surface, borderWidth: 1.5, borderColor: pc.border }}>
             <Text style={[s.bigButtonText, s.bigButtonTextSecondary]}>{p}</Text>
           </Pressable>
         ))}
@@ -188,9 +192,10 @@ export function CrisisScreen() {
             appendEvents([createEvent("crisis_option_chosen", { optionId: `nav:${home.id}`, kind: "navigate", manual: true, channel: "mobile" }, { now: nowIso() })]);
             openNavigator(home.id);
           }}
-          style={[s.bigButton, { backgroundColor: "#F2A541", paddingVertical: 22, marginTop: 8 }]}
+          style={[s.bigButton, { backgroundColor: pc.mint, borderWidth: 1.5, borderColor: "#C9DDD0", paddingVertical: 22, marginTop: 8 }]}
         >
-          <Text style={[s.bigButtonText, { color: "#000", fontSize: s.greeting.fontSize }]}>🏠 Wróć do domu</Text>
+          <Icon name="home" size={30} color={pc.primary} />
+          <Text style={[s.bigButtonText, { color: pc.primary, fontSize: s.greeting.fontSize }]}>Wróć do domu</Text>
         </Pressable>
       )}
     </ScrollView>

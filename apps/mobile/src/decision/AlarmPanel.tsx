@@ -70,7 +70,7 @@ export function AlarmPanel() {
         e.effects.map((eff, i) => <Effect key={`${eff.type}-${i}`} eff={eff} s={s} profile={profile} onCall={(a) => setCall(a)} />)
       )}
       <OutboxBanner s={s} />
-      <BigButton s={s} title="🆘  Pomóż mi" color={pc.no} onPress={() => openCrisis("alarm")} />
+      <BigButton s={s} title="Pomóż mi" icon="heart" tone="sand" onPress={() => openCrisis("alarm")} />
 
       {confirm && !e.busy && <ConfirmCard s={s} action={confirm} onYes={() => yes(confirm, true)} onNo={() => no(confirm, true)} />}
       {call && !confirm && <ConfirmCard s={s} action={call} onYes={() => yes(call, false)} onNo={() => no(call, false)} />}
@@ -108,7 +108,7 @@ function Effect(props: { eff: EscalationEffect; s: PatientStyles; profile: Profi
   const ctx = currentContext();
   switch (eff.type) {
     case "ask":
-      return <Text style={[s.greeting, { fontSize: s.greeting.fontSize }]}>{eff.text}</Text>;
+      return <Text style={[s.hero, { fontSize: s.hero.fontSize - 6, lineHeight: s.hero.lineHeight - 6 }]}>{eff.text}</Text>;
     case "remind": {
       const a = whereAmIGoing(profile, { ...ctx, activeTaskId: eff.taskId ?? getEscalation().state.taskId ?? null });
       return <Card s={s} text={a.text} source={citationsText(a.source, profile)} />;
@@ -116,20 +116,20 @@ function Effect(props: { eff: EscalationEffect; s: PatientStyles; profile: Profi
     case "suggest_route_home":
       return (
         <View style={{ gap: 8 }}>
-          <Text style={s.answerText}>🏠 Droga do domu:</Text>
+          <Text style={[s.answerText, { fontWeight: "700" }]}>Droga do domu:</Text>
           <HomeCompass s={s} profile={profile} />
         </View>
       );
     case "contact_caregiver": {
       const c = profile.contacts.find((x) => x.id === eff.contactId) ?? profile.contacts[0];
       if (!c) return null;
-      return <BigButton s={s} title={`📞 Zadzwoń: ${c.name} (${c.relation})`} onPress={() => props.onCall({ type: "call_contact", args: { contactId: c.id } })} />;
+      return <BigButton s={s} icon="phone" title={`Zadzwoń: ${c.name} (${c.relation})`} onPress={() => props.onCall({ type: "call_contact", args: { contactId: c.id } })} />;
     }
     case "queue_message":
       // treść i stan kolejki pokazuje OutboxBanner (wpis dodaje escalationService)
       return null;
     case "show_ice_card":
-      return <BigButton s={s} title="🆘  Pokaż kartę dla osoby, która pomoże" color={pc.no} onPress={() => showIceCard("patient")} />;
+      return <BigButton s={s} icon="shield" tone="sand" title="Pokaż kartę dla osoby, która pomoże" onPress={() => showIceCard("patient")} />;
     case "speak":
       return eff.loud ? (
         <View style={[s.answer, { borderLeftColor: pc.no }]}>
