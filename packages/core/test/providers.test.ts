@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GeminiProvider, OllamaProvider, ToolsUnsupportedError, toGeminiContents, type FetchLike } from "../src";
+import { OllamaProvider, ToolsUnsupportedError, type FetchLike } from "../src";
 
 type Call = { url: string; body: any; headers: Record<string, string> | undefined };
 function fakeFetch(handler: (c: Call) => { status?: number; json?: unknown; text?: string }) {
@@ -38,35 +38,5 @@ describe("OllamaProvider (core, fetch)", () => {
     const { f } = fakeFetch(() => ({ json: { models: [{ name: "SpeakLeash/bielik-4.5b-v3.0-instruct:Q8_0" }] } }));
     expect(await new OllamaProvider({ fetch: f }).ready()).toBe(true);
     expect(await new OllamaProvider({ fetch: f, model: "qwen3:4b" }).ready()).toBe(false);
-  });
-});
-
-describe("GeminiProvider (awaryjny)", () => {
-  it("konwertuje wiadomości (system, tool calls, wyniki) i parsuje functionCall", async () => {
-    const { f, calls } = fakeFetch(() => ({
-      json: { candidates: [{ content: { parts: [{ functionCall: { name: "get_contacts", args: {} } }] } }], usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 1, totalTokenCount: 6 } },
-    }));
-    const p = new GeminiProvider({ apiKey: "test-key", fetch: f });
-    const r = await p.chat({
-      messages: [
-        { role: "system", content: "S" },
-        { role: "user", content: "Kto?" },
-        { role: "assistant", content: "", toolCalls: [{ id: "1", name: "get_identity", arguments: {} }] },
-        { role: "tool", toolCallId: "1", name: "get_identity", content: '{"data":1}' },
-      ],
-      tools: [{ name: "get_contacts", description: "x", parameters: { type: "object" } }],
-    });
-    expect(calls[0]?.url).toContain("/models/gemini-2.5-flash:generateContent");
-    expect(calls[0]?.headers?.["x-goog-api-key"]).toBe("test-key");
-    expect(calls[0]?.body.systemInstruction.parts[0].text).toBe("S");
-    expect(calls[0]?.body.contents.map((c: any) => c.role)).toEqual(["user", "model", "user"]);
-    expect(r.toolCalls?.[0]?.name).toBe("get_contacts");
-  });
-  it("jsonSchema → responseMimeType + responseJsonSchema", async () => {
-    const { f, calls } = fakeFetch(() => ({ json: { candidates: [{ content: { parts: [{ text: '{"say":"x"}' }] } }] } }));
-    const r = await new GeminiProvider({ apiKey: "k", fetch: f }).chat({ messages: [{ role: "user", content: "x" }], jsonSchema: { type: "object" } });
-    expect(calls[0]?.body.generationConfig.responseMimeType).toBe("application/json");
-    expect(r.text).toBe('{"say":"x"}');
-    expect(toGeminiContents([{ role: "user", content: "a" }, { role: "user", content: "b" }]).contents).toHaveLength(1);
   });
 });

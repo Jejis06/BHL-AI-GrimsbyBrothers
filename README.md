@@ -49,7 +49,7 @@ Zasada: **kod wykrywa, model interpretuje, człowiek zatwierdza.** Fakty o pacje
 | Agent rozmowy na Bieliku 4.5B (13 scenariuszy) | 7/13 → **13/13** po zabezpieczeniach w kodzie | [eval.md](docs/eval.md) |
 | Nawigator: trasa dom → przychodnia na prawdziwych ulicach | 1046 m, 6 poleceń, **2 ms** | `osm-routes.test.ts` |
 | Model decyzyjny na telefonie | **126 MB** (GGUF Q8_0, zgodność z oryginałem cos 0,9999) | [convert-embedding-model.sh](apps/agent/scripts/convert-embedding-model.sh) |
-| Testy | **164** testy vitest + smoke ACP w CI | [CI](.github/workflows/ci.yml) |
+| Testy | **162** testy vitest + smoke ACP w CI | [CI](.github/workflows/ci.yml) |
 
 ## Uruchomienie
 
@@ -58,7 +58,7 @@ Wymagania: Node.js ≥ 22.13, npm. Do części AI na laptopie: [Ollama](https://
 | Komenda | Co robi |
 |---|---|
 | `npm install` | instaluje wszystkie workspace'y |
-| `npm run typecheck` / `npm test` | TypeScript we wszystkich aplikacjach / 164 testy core |
+| `npm run typecheck` / `npm test` | TypeScript we wszystkich aplikacjach / 162 testy core |
 | `npm run agent:serve` | serwer w domowej sieci: synchronizacja z telefonem, analityka, Tropiciel, czat (port 8787) |
 | `npm run panel` | panel opiekunki: http://127.0.0.1:5173 (wymaga `agent:serve`) |
 | `npm run demo` | demo opiekunki jedną komendą: świeży stan, ustalone „teraz”, panel, rozgrzany Bielik ([docs/DEMO.md](docs/DEMO.md)) |

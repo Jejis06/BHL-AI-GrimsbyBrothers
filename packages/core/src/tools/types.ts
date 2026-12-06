@@ -37,7 +37,7 @@ export interface ToolDefinition<A extends z.ZodType = z.ZodType> {
   /** Opis po polsku dla modelu. */
   description: string;
   argsSchema: A;
-  /** JSON Schema argumentów (do llama.rn / Ollama / Gemini). */
+  /** JSON Schema argumentów (do llama.rn / Ollama). */
   parameters: JsonSchema;
 }
 

@@ -12,7 +12,7 @@ npm ci --ignore-scripts && npm run typecheck && npm test
 npm run acp:smoke -w @kotwica/agent
 ```
 
-- `npm test`: 164 testy vitest w `packages/core` (agenci, routing na prawdziwym OSM, wykrywanie miejsc na historii 14 dni, trasy GPX przez wyzwalacze, strażnicy halucynacji).
+- `npm test`: 162 testy vitest w `packages/core` (agenci, routing na prawdziwym OSM, wykrywanie miejsc na historii 14 dni, trasy GPX przez wyzwalacze, strażnicy halucynacji).
 - `acp:smoke`: klient ACP po stdio, ten sam protokół co JetBrains (initialize → session/new → session/prompt → session/request_permission).
 - Ewaluacje na prawdziwych modelach: [docs/eval.md](docs/eval.md). Skrypty: `apps/agent/scripts/eval.ts` (Bielik, 13 scenariuszy rozmowy) i `apps/agent/scripts/eval-intents.ts` (model decyzyjny, 57 wypowiedzi).
 

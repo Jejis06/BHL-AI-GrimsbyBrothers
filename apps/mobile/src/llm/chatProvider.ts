@@ -26,6 +26,5 @@ export function toolStrategyFor(_provider: LLMProvider): ToolStrategy {
 export const PROVIDER_LABEL: Record<LLMProvider["id"], string> = {
   local: "model w telefonie",
   "ollama-lan": "komputer w domu (Ollama)",
-  gemini: "—",
   mock: "tryb zapasowy",
 };

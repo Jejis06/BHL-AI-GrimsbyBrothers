@@ -28,7 +28,7 @@ Komenda czyści stan demo, startuje serwer z „teraz” = niedziela 6.12, 10:40
 | 2:05–2:30 | 8 (Nawigator) | telefon | Wyłączamy sieć → Nawigator prowadzi ulicami do Ewy (polecenia po polsku, strzałka). 2 ms, mapa 826 KB. |
 | 2:30–3:30 | 9 (Tropiciel + Kronikarz) | „córka” | **Na żywo w panelu:** zakładka *Gdzie jest tata?* → kościół 32%, bazarek 26%, park 23% ze źródłami i pinezkami → *Raport dla policji* → Drukuj. Jedno zdanie: „Dane taty nie opuszczają domu.” |
 | 3:30–4:10 | 11 (halucynacje) | narrator | „Mały model kłamie — pokazujemy, jak go łapiemy”: czwartek → poniedziałek, wymyślona godzina, odwołanie zadania, wymyślone procenty. Model rozumie, kod liczy. |
-| 4:10–4:40 | 10, 12 | narrator | Liczby i architektura: 6 agentów, 2 urządzenia, 0 chmury, 164 testy, CI. |
+| 4:10–4:40 | 10, 12 | narrator | Liczby i architektura: 6 agentów, 2 urządzenia, 0 chmury, 162 testy, CI. |
 | 4:40–5:00 | 13 | narrator | Puenta: „Kiedy gaśnie światło — w mieście albo w pamięci — Kotwica trzyma.” |
 
 Jeśli zostanie czas, w zakładce **Asystent** pytamy: „Tata nie wrócił do domu. Gdzie może być?”. Bielik odpowiada tymi samymi liczbami co ranking, w ok. 30 s, więc lepiej pokazać to z nagrania.
