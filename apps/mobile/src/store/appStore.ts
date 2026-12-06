@@ -85,7 +85,7 @@ export async function initStore(): Promise<void> {
   const rawSettings = (await readJson("settings.json")) as Partial<AppSettings> | undefined;
   const settings = { ...DEFAULT_SETTINGS, ...(rawSettings ?? {}) };
   // provider "gemini" usunięty z projektu (pivot) — stare ustawienie wraca do modelu w telefonie
-  if (settings.provider === "gemini") settings.provider = "local";
+  if ((settings.provider as string) === "gemini") settings.provider = "local";
   set({ ready: true, profile, events, settings });
 }
 

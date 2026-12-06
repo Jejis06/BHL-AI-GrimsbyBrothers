@@ -1,7 +1,7 @@
 import type { JsonSchema } from "../jsonSchema";
 
 /** SPEC §7. "mock" — dodatkowo, do testów i pracy offline. */
-export type LLMProviderId = "local" | "ollama-lan" | "gemini" | "mock";
+export type LLMProviderId = "local" | "ollama-lan" | "mock";
 
 export type ChatRole = "system" | "user" | "assistant" | "tool";
 

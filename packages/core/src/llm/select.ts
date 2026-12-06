@@ -1,12 +1,12 @@
 import type { LLMProvider, LLMProviderId } from "./types";
 
 /** Kolejność awaryjna (SPEC §7). */
-export const LLM_FALLBACK_ORDER: readonly LLMProviderId[] = ["local", "ollama-lan", "gemini"];
+export const LLM_FALLBACK_ORDER: readonly LLMProviderId[] = ["local", "ollama-lan"];
 
 /** Parsuje wartość KOTWICA_LLM; domyślnie "local". */
 export function parseProviderId(value: string | undefined | null): LLMProviderId {
   const v = (value ?? "").trim();
-  return v === "local" || v === "ollama-lan" || v === "gemini" || v === "mock" ? v : "local";
+  return v === "local" || v === "ollama-lan" || v === "mock" ? v : "local";
 }
 
 /** Zwraca pierwszy gotowy provider: najpierw preferowany, potem wg kolejności awaryjnej. */
