@@ -68,8 +68,10 @@
     signal: "M2 22h3v-4H2zm5 0h3v-8H7zm5 0h3V10h-3z",
     nosignal: "M2 22h3v-4H2z",
     sms: "M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z",
+    pin: "M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z",
   };
   const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${P[n]}"/></svg>`;
+  const noWifiIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12.2a10 10 0 0 1 13 0M9 15.8a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor"/><path d="M3 3l18 18"/></g></svg>`;
   const turnIcon = `<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 21v-8a4 4 0 0 0-4-4H5M9.5 4.5 5 9l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const anchorIcon = `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="4.5" r="2"/><path d="M12 6.5V21M5 13.5a7 7 0 0 0 14 0M3 13.5h3.5M17.5 13.5H21M9 9.5h6"/></g></svg>`;
 
@@ -85,7 +87,7 @@
   const placePin = (n, [x, y], name, pct, lx = 15, ly = -6, anchor = "start") => `<g transform="translate(${x} ${y})">
     <circle class="pulse-ring" r="14" fill="none" stroke="#1E5F66" stroke-width="3"/>
     <circle r="9" fill="#1E5F66" stroke="#F4E9D0" stroke-width="3"/>
-    <text x="${lx}" y="${ly}" text-anchor="${anchor}" class="map-note" font-size="17" fill="#1E5F66" stroke-width="5">${n}. ${name}</text>
+    <text x="${lx}" y="${ly}" text-anchor="${anchor}" class="map-note" font-size="17" fill="#1E5F66" stroke-width="5">${n}.${name ? " " + name : ""}</text>
     <text x="${lx}" y="${ly + 22}" text-anchor="${anchor}" font-family="Fraunces, Georgia, serif" font-weight="900" font-size="20" fill="#8A5B0E" stroke="#F6E7C6" stroke-width="5" paint-order="stroke">${pct}</text>
   </g>`;
 
@@ -109,9 +111,10 @@
 <g class="mk" data-k="ewa" transform="translate(${ex} ${ey})"><path d="M-12 2 0 -10 12 2V13H-12Z" fill="#F4E9D0" stroke="#3A2716" stroke-width="2.6" stroke-linejoin="round"/><rect x="-3.5" y="4" width="7" height="9" fill="#D49A2A"/>
   <text class="map-note" x="-18" y="6" text-anchor="end" font-size="20" fill="#3A2716" stroke-width="6">Mieszkanie Ewy</text></g>
 <g class="mk" data-k="places">
-  ${placePin(2, PL.church, "Kościół św. Michała", "34%", -15, -6, "end")}
-  ${placePin(3, PL.market, "Bazarek", "27%", -15, -6, "end")}
-  ${placePin(4, PL.park, "Park Dreszera", "24%", 0, 32, "middle")}
+  ${placePin(1, [ex + 26, ey + 4], "", "41%", 15, -6, "start")}
+  ${placePin(2, PL.church, "Kościół św. Michała", "27%", -15, -6, "end")}
+  ${placePin(3, PL.market, "Bazarek", "18%", -15, -6, "end")}
+  ${placePin(4, PL.park, "Park Dreszera", "14%", 0, 32, "middle")}
 </g>
 <g class="mk" data-k="treasure" transform="translate(${hx} ${hy})"><path d="M-17 -17 17 17M17 -17-17 17" stroke="#8B1E1E" stroke-width="7" stroke-linecap="round"/></g>
 <g class="mk" data-k="house" transform="translate(${hx} ${hy})">
@@ -125,7 +128,7 @@
 ${note("n3", ST[2][0] + 26, ST[2][1] - 44, "przychodnia jest na północy ↑", 19, "#A23B2A")}
 ${note("n5", s5x - 18, s5y + 36, "ul. Malczewskiego", 19, "#A23B2A", "end")}
 ${note("n6", 772, 250, "1756 m ulicami · offline", 24, "#8A4A0B")}
-${note("n7", ex + 24, ey + 40, "← zacznij od Ewy", 22, "#8A5B0E")}
+${note("n7", ex + 40, ey + 62, "← zacznij od Ewy", 22, "#8A5B0E")}
 ${note("n9", 600, 420, "razem do domu", 28, "#46613B")}
 ${ST.map((p, i) => svgPin(i + 1, p)).join("")}
 <g class="token" data-t="jan"><circle r="10.5" fill="#A23B2A" stroke="#F4E9D0" stroke-width="3"/><text y="5" text-anchor="middle" font-family="Nunito Sans, sans-serif" font-weight="800" font-size="13" fill="#F4E9D0">J</text></g>
@@ -282,7 +285,7 @@ ${ST.map((p, i) => svgPin(i + 1, p)).join("")}
   const agent = (k, txt, s) => {
     const a = AG[k];
     return `<div class="ag dev-${a.dev} frag" data-s="${s}"><div class="ag-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${a.ico}</g></svg></div>
-      <div class="ag-body"><div class="ag-name">${a.name}<span>${DEV[a.dev]}</span></div><p>${txt}</p></div></div>`;
+      <div class="ag-body"><div class="ag-name">${a.dev === "human" ? a.name : `<span class="ag-kind">Agent</span>${a.name}`}<span>${DEV[a.dev]}</span></div><p>${txt}</p></div></div>`;
   };
   const pass = (note, s) => `<div class="pass frag" data-s="${s}"><i></i><span>${note}</span></div>`;
   const relay = (inner) => `<aside class="relay"><div class="relay-k">Kto teraz pracuje</div>${inner}</aside>`;
@@ -319,32 +322,31 @@ ${ST.map((p, i) => svgPin(i + 1, p)).join("")}
       id: "wracamy", title: "Wracamy", steps: 2,
       state: () => ({ ...base, reveal: true, glow: true }),
       html: `<div class="cartouche card frag" data-s="0"><img class="logo" src="logo-wracamy.png" alt="Wracamy">
-          <div class="slogan">Razem do domu, nawet gdy zgaśnie światło.</div>
-          <div class="tag">${icon("plane")} Działa w trybie samolotowym.</div></div>
-        <div style="position:absolute;right:48px;bottom:56px;display:flex;flex-direction:column;gap:20px">
+          <div class="slogan">Razem do domu, nawet gdy zgaśnie światło.</div></div>
+        <div style="position:absolute;right:48px;bottom:48px;display:flex;flex-direction:column;gap:16px">
           <div class="card who-card jan frag" data-s="1"><img class="avatar" src="jan.webp" alt="Pan Jan"><div><h3>Pan Jan, 78 lat</h3><p>Emerytowany inżynier, wczesne stadium alzheimera. Kocha spacery w Parku Dreszera i herbatę u Ewy.</p></div></div>
-          <div class="card who-card anna frag" data-s="1"><div class="avatar ph">A</div><div><h3>Anna, córka</h3><p>Opiekuje się tatą. Kocha go — i boi się każdego jego samotnego wyjścia.</p></div></div>
+          <div class="card who-card anna frag" data-s="1"><img class="avatar" src="anna.webp" alt="Anna, córka pana Jana"><div><h3>Anna, córka</h3><p>Opiekuje się tatą. Kocha go — i boi się każdego jego samotnego wyjścia.</p></div></div>
+          <div class="card who-card ewa frag" data-s="1"><img class="avatar" src="ewa.webp" alt="Ewa, przyjaciółka pana Jana"><div><h3>Ewa, przyjaciółka</h3><p>Mieszka na Narbutta. W środy pan Jan chodzi do niej na herbatę i szarlotkę.</p></div></div>
         </div>`,
-      notes: "To jest Wracamy: razem do domu, nawet gdy zgaśnie światło. Działa w trybie samolotowym. Pójdziemy po prawdziwej mapie Mokotowa z panem Janem i jego córką Anną, aż do skarbu. Skarbem jest dom.",
+      notes: "To jest Wracamy: razem do domu, nawet gdy zgaśnie światło. Pójdziemy po prawdziwej mapie Mokotowa z panem Janem i jego córką Anną, aż do skarbu. Skarbem jest dom.",
     },
     {
-      id: "p1", title: "1 · Dom, wieczór", steps: 2,
-      state: (st) => ({
-        cam: st ? { x: 760, y: 515, z: 1.25, side: "right" } : { x: 765, y: 523, z: 2.4, side: "right" },
-        pins: 1, marks: ["treasure", "wifi", ...(st ? ["ghost"] : [])], jan: [HOME[0] - 2, HOME[1] + 14],
+      id: "p1", title: "1 · Dom, wieczór", steps: 1,
+      state: () => ({
+        cam: { x: 760, y: 515, z: 1.25, side: "right" },
+        pins: 1, marks: ["treasure", "wifi", "ghost"], jan: [HOME[0] - 2, HOME[1] + 14],
       }),
       html: `${num(1)}${relay(`${agent("kronikarz", "Wieczorem dostaje dzień taty przez domowe Wi-Fi. Układa go w krótką historię.", 0)}
-          ${pass("„dzień taty — tylko w domu”", 1)}${agent("anna", "Czyta i wie, gdzie tata dziś był.", 1)}`)}
+          ${pass("„dzień taty — tylko w domu”", 0)}${agent("anna", "Czyta i wie, gdzie tata dziś był.", 0)}`)}
         ${story(`${thought("anna", "Wiem, gdzie tata dziś był.", 0)}
           <div class="card frag" data-s="0"><p class="say">Telefon taty łączy się z <b>domowym Wi-Fi</b> i przesyła Annie cały dzień.</p></div>
-          <div class="frag" data-s="1"><span class="badge">${icon("lock")} Dane nie opuszczają domu.</span></div>
-          <div class="hand frag" data-s="1">Cofnijmy się do rana…</div>`)}`,
-      notes: "Zaczynamy od końca: wieczór, dom. Telefon taty w domowym Wi-Fi przesyła Annie cały dzień, bez żadnej chmury. Skąd ona to wie? Cofnijmy się do rana.",
+          <div class="frag" data-s="0" style="align-self:flex-end"><span class="badge">${icon("lock")} Dane nie opuszczają domu.</span></div>`)}`,
+      notes: "Zaczynamy od końca: wieczór, dom. Agent Kronikarz dostaje dzień taty przez domowe Wi-Fi i układa go w krótką historię, bez żadnej chmury. Anna wie, gdzie tata dziś był. Zobaczmy, jak minął ten dzień.",
     },
     {
       id: "p2", title: "2 · Rano: plan dnia", steps: 2,
       state: (st) => ({
-        cam: { x: 690, y: 450, z: 2.1, side: "right" }, pins: 2, marks: ["treasure", "clinic"],
+        cam: { x: 650, y: 440, z: 1.9, side: "right" }, pins: 2, marks: ["treasure", "clinic"],
         routes: { lost: st ? I2 : 0 }, jan: st ? "lost" : [HOME[0], HOME[1]],
       }),
       html: `${num(2)}${relay(`${agent("tlumacz", "Słyszy: „idę do lekarza na 9:00”. Rozumie: wizyta, przychodnia, 9:00.", 0)}
@@ -375,7 +377,7 @@ ${ST.map((p, i) => svgPin(i + 1, p)).join("")}
               <div class="speak">${icon("speaker")} Mówi na głos</div>
             </div></div>
             ${col(`<p class="say card frag" data-s="1">Telefon <b>sam</b> zauważa złą trasę i pyta.</p>
-              <div class="frag" data-s="1"><span class="badge jan">${icon("plane")} Działa bez internetu</span></div>`)}
+              <div class="frag" data-s="1"><span class="badge jan">${noWifiIcon} Działa bez internetu</span></div>`)}
           </div>`)}`,
       notes: "Pan Jan skręcił w złą stronę: przychodnia jest na północy, a on od 10 minut idzie na południe. O 8:47 telefon sam to zauważa, bez internetu, i pyta: Panie Janie, czy pamięta Pan, dokąd Pan idzie?",
     },
@@ -392,9 +394,10 @@ ${ST.map((p, i) => svgPin(i + 1, p)).join("")}
               <div class="bigbtn n">${icon("sms")} Nie wiem — pomóż mi</div>
               <div class="bigbtn s">${icon("home")} Wracam do domu</div>
             </div></div>
-            ${col(`<div class="frag" data-s="2">${big("4 ms", "Mały polski model w telefonie rozumie odpowiedź. Nie pisze tekstu — <b>nie może zmyślić</b>.")}</div>`)}
+            ${col(`<div class="frag" data-s="2">${big("4 ms", "Mały polski model w telefonie rozumie odpowiedź. Nie pisze tekstu — <b>nie może zmyślić</b>.")}</div>
+              <div class="card frag" data-s="2"><p class="say sm"><b>Jest zasięg?</b> Najpierw proponuje rozmowę z bliską osobą — dlatego „Zadzwoń do: Anna” jest na górze.</p></div>`)}
           </div>`)}`,
-      notes: "Pan Jan odpowiada: nie wiem, boję się. Zamiast kolejnych pytań dostaje cztery duże przyciski. Mały polski model w telefonie rozumie odpowiedź w 4 milisekundy; nie pisze tekstu, więc nie ma jak zmyślić.",
+      notes: "Pan Jan odpowiada: nie wiem, boję się. Zamiast kolejnych pytań dostaje cztery duże przyciski. Mały polski model w telefonie rozumie odpowiedź w 4 milisekundy; nie pisze tekstu, więc nie ma jak zmyślić. Jest jeszcze zasięg, więc pierwszy przycisk to rozmowa z bliską osobą: z Anną.",
     },
     {
       id: "p5", title: "5 · Jeszcze jest zasięg", steps: 2,
@@ -406,15 +409,18 @@ ${ST.map((p, i) => svgPin(i + 1, p)).join("")}
           ${pass("„jeśli zgaśnie sieć — prowadź”", 1)}${agent("nawigator", "Czeka w gotowości.", 1)}`)}
         ${story(`<div class="row">
             <div class="phone frag" data-s="0"><div class="screen">${sbar(`${icon("signal")} zasięg`, "8:47")}${APP}
-              <div class="bigbtn t tap">${icon("phone")} Zadzwoń do: Anna</div>
-              <div class="sms-meta">SMS do: Anna (córka) · wysłany</div>
-              <div class="bubble anna sm">Jan potrzebuje pomocy (08:47). Jan boi się. Jest przy ul. Antoniego Malczewskiego. Dom: około 570 metrów, kierunek północ.</div>
+              <div class="bigbtn t done">${icon("phone")} Zadzwoń do: Anna</div>
+              <div class="bigbtn g tap">${icon("sms")} Wyślij SMS z miejscem: Anna</div>
+              <div class="confirm"><div class="confirm-k">Zatwierdź wysłanie</div>
+                <div class="sms-meta">SMS do: Anna (córka)</div>
+                <div class="bubble anna sm">Jan potrzebuje pomocy (08:47). Jan boi się. Jest przy ul. Antoniego Malczewskiego. Dom: około 570 metrów, kierunek północ.</div>
+                <div class="send">Wyślij</div></div>
             </div></div>
-            ${col(`<p class="say card frag" data-s="0"><b>Jedno dotknięcie</b> — i SMS do Anny.</p>
+            ${col(`<p class="say card frag" data-s="0">Po rozmowie telefon proponuje SMS z miejscem. <b>Pan Jan zatwierdza: Wyślij.</b></p>
               ${thought("anna", "Telefon zawibrował. Wiem, gdzie jest.", 1, "vibrate")}
-              <div class="frag" data-s="1"><span class="badge">${icon("lock")} Położenie tylko dla osób ze zgodą.</span></div>`)}
+              <div class="frag" data-s="1"><span class="badge">${icon("pin")} Położenie tylko dla osób ze zgodą.</span></div>`)}
           </div>`)}`,
-      notes: "Jest jeszcze jedna kreska zasięgu. Jedno dotknięcie i Anna dostaje SMS: tata się boi, jest przy Malczewskiego, 570 metrów od domu. Położenie widzą tylko osoby, na które pan Jan się zgodził.",
+      notes: "Jest jeszcze jedna kreska zasięgu. Po rozmowie telefon proponuje SMS z miejscem; pan Jan zatwierdza go przyciskiem Wyślij i Anna dostaje wiadomość: tata się boi, jest przy Malczewskiego, 570 metrów od domu. Położenie widzą tylko osoby, na które pan Jan się zgodził.",
     },
     {
       id: "p6", title: "6 · Gaśnie światło", steps: 2,
@@ -438,23 +444,23 @@ ${ST.map((p, i) => svgPin(i + 1, p)).join("")}
       notes: "I wtedy gaśnie światło. Telefon proponuje znane, bezpieczne miejsca; pan Jan wybiera mieszkanie Ewy. Nawigator liczy trasę w telefonie w 2 milisekundy i prowadzi głosem: 1756 metrów, skręć w lewo w Aleję Niepodległości.",
     },
     {
-      id: "p7", title: "7 · Anna szuka taty", steps: 3,
+      id: "p7", title: "7 · Anna szuka taty", steps: 2,
       state: (st) => ({
         cam: { x: 840, y: 390, z: 1.6, side: "right" }, pins: 7, night: 0.6, light: [840, 390], lr: 520, faded: true,
         marks: ["treasure", "ewa", ...(st ? ["places", "ewaglow", "n7"] : [])], routes: { lost: "all", navigator: "all" }, anna: ANNA_AT, jan: [EWA[0], EWA[1] + 16],
       }),
       html: `${num(7)}${relay(`${agent("tropiciel", "Bierze profil taty, jego zwyczaje i ostatnią pozycję. Liczy, gdzie szukać.", 0)}
-          ${pass("„Ewa mieszka najbliżej miejsca nr 2”", 1)}${agent("anna", "Wie, od czego zacząć: od Ewy.", 2)}`)}
+          ${pass("„najpewniej: u Ewy”", 1)}${agent("anna", "Wie, od czego zacząć: od Ewy.", 1)}`)}
         ${story(`${thought("anna", "Na Malczewskiego taty już nie ma. Gdzie on jest?", 0)}
           <div class="laptop frag" data-s="0"><div class="lid"><div class="lscreen">
             <div class="lbar"><span>${icon("battery")} 10:40 · na baterii · bez internetu</span><span>Wracamy · panel</span></div>
             <div class="query">Plan poszukiwań taty</div>
-            <div class="rank help frag" data-s="1"><span class="n">1</span><span class="name">Idź do Ewy Zielińskiej</span><span class="pct"></span><span class="src">mieszka najbliżej kościoła — poproś o pomoc</span></div>
-            <div class="rank frag" data-s="1"><span class="n">2</span><span class="name">Kościół św. Michała</span><span class="pct">34%</span><span class="src">źródło: nawyk — msza o 10:00</span></div>
-            <div class="rank frag" data-s="1"><span class="n">3</span><span class="name">Bazarek przy Odyńca</span><span class="pct">27%</span><span class="src">źródło: zadanie — zakupy o 11:30</span></div>
-            <div class="rank frag" data-s="1"><span class="n">4</span><span class="name">Park Dreszera</span><span class="pct">24%</span><span class="src">źródło: historia spacerów</span></div>
+            <div class="rank help frag" data-s="1"><span class="n">1</span><span class="name"><img class="who-ph" src="ewa.webp" alt="">Mieszkanie Ewy</span><span class="pct">41%</span><span class="src">źródło: znane, bezpieczne miejsce — herbata u Ewy; ostatni kierunek marszu</span></div>
+            <div class="rank frag" data-s="1"><span class="n">2</span><span class="name">Kościół św. Michała</span><span class="pct">27%</span><span class="src">źródło: nawyk — msza o 10:00</span></div>
+            <div class="rank frag" data-s="1"><span class="n">3</span><span class="name">Bazarek przy Odyńca</span><span class="pct">18%</span><span class="src">źródło: zadanie — zakupy o 11:30</span></div>
+            <div class="rank frag" data-s="1"><span class="n">4</span><span class="name">Park Dreszera</span><span class="pct">14%</span><span class="src">źródło: historia spacerów</span></div>
           </div></div><div class="base"></div></div>`)}`,
-      notes: "Anna biegnie na Malczewskiego, ale taty już tam nie ma, a sieci dalej nie ma. Na laptopie na baterii Tropiciel układa plan: najpierw Ewa, bo mieszka najbliżej najbardziej prawdopodobnego miejsca, potem kościół, bazarek i park. Każda liczba ma źródło. My wiemy to, czego Anna jeszcze nie wie: tata już jest u Ewy.",
+      notes: "Anna biegnie na Malczewskiego, ale taty już tam nie ma, a sieci dalej nie ma. Na laptopie na baterii Tropiciel układa plan: najpewniej tata jest u Ewy, to znane i bezpieczne miejsce, a szedł w tamtą stronę. Potem kościół, bazarek i park. Każda liczba ma źródło. My wiemy to, czego Anna jeszcze nie wie: tata już jest u Ewy.",
     },
     {
       id: "p8", title: "8 · Raport dla policji", steps: 2,
@@ -464,7 +470,8 @@ ${ST.map((p, i) => svgPin(i + 1, p)).join("")}
       }),
       html: `${num(8)}${relay(`${agent("kronikarz", "Składa raport: zdjęcie, leki, gdzie szukać, jak podejść.", 0)}
           ${pass("„jeśli do 12:03 nic — 112”", 1)}${agent("anna", "Ma raport w ręku. Idzie do Ewy.", 1)}`)}
-        ${story(`<div class="report frag" data-s="0"><div class="sub">Zaginięcie · wygenerowano lokalnie</div><h3>Jan Kowalski, 78 lat</h3>
+        ${story(`<div class="card report-title frag" data-s="0"><h3>Gotowy raport dla policji</h3><p>Plik tworzy się automatycznie. Anna drukuje go i przekazuje policji.</p></div>
+          <div class="report frag" data-s="0"><div class="sub">Zaginięcie · wygenerowano lokalnie</div><h3>Jan Kowalski, 78 lat</h3>
             <div class="grid">
               <img class="photo" src="jan.webp" alt="Zdjęcie pana Jana">
               <dl><dt>Leki</dt><dd>Donepezil 10 mg, Amlodypina 5 mg</dd><dt>Alergia</dt><dd>penicylina</dd>
@@ -472,11 +479,11 @@ ${ST.map((p, i) => svgPin(i + 1, p)).join("")}
             </div>
             <div class="approach">Jak podejść: proszę mówić „Panie Janie”.</div>
           </div>
-          <div class="row frag" data-s="1" style="flex-wrap:wrap;gap:12px"><span class="badge">${icon("printer")} Jedno kliknięcie</span><span class="badge jan">${icon("lock")} Wszystko lokalnie — dane wrażliwe</span></div>`)}`,
+          <div class="row badges-right frag" data-s="1" style="flex-wrap:wrap;gap:12px"><span class="badge">${icon("printer")} Jedno kliknięcie</span><span class="badge jan">${icon("lock")} Wszystko lokalnie — dane wrażliwe</span></div>`)}`,
       notes: "Na wypadek najgorszego: jedno kliknięcie i Anna ma raport dla policji ze zdjęciem, lekami, alergią, ostatnią pozycją i tym, jak podejść. Jeśli do 12:03 nikogo nie znajdzie, dzwoni pod 112 z gotowym raportem. Wszystko powstaje lokalnie, bo to dane wrażliwe.",
     },
     {
-      id: "p9", title: "9 · Skarb: dom", steps: 3,
+      id: "p9", title: "9 · Skarb: dom", steps: 2,
       state: (st) => ({
         cam: st === 2 ? { x: 765, y: 523, z: 2.6, side: "right", fy: 380 } : st ? { x: 735, y: 420, z: 1.45, side: "right" } : { x: 705, y: 200, z: 2.4, side: "right" },
         pins: st === 2 ? 0 : 9, night: st ? 0 : 0.55, light: EWA, lr: 300, glow: st >= 1,
@@ -488,58 +495,46 @@ ${ST.map((p, i) => svgPin(i + 1, p)).join("")}
           ${pass("„na miejscu, bezpieczny”", 1)}${agent("straznik", "Znane, bezpieczne miejsce. Alarm cichnie.", 1)}`)}
         ${story(`${thought("jan", "Ewa zrobiła mi herbatę.", 0)}
           ${thought("anna", "Jesteś, tato. Wracamy.", 0)}
-          <div class="card frag" data-s="1"><p class="say">Anna idzie najpierw do Ewy — tak mówi plan. Tata tam jest. <b>Razem wracają do domu.</b></p></div>`)}
-        <div class="tagline frag" data-s="2">Nikt nie wraca sam.</div>`,
-      notes: "Anna idzie tam, gdzie wskazał plan: do Ewy. Tata siedzi przy herbacie, bezpieczny. Razem wracają do domu, a krzyżyk na mapie zamienia się w dom. Nikt nie wraca sam.",
+          <div class="card frag" data-s="1"><p class="say">Anna idzie najpierw do Ewy — tak mówi plan. Tata tam jest. <b>Razem wracają do domu.</b></p></div>`)}`,
+      notes: "Anna idzie tam, gdzie wskazał plan: do Ewy. Tata siedzi przy herbacie, bezpieczny. Razem wracają do domu, a krzyżyk na mapie zamienia się w dom.",
     },
     {
-      id: "trasa", title: "Cała podróż", steps: 1,
-      state: () => ({ cam: overviewCam, pins: 9, marks: ["house", "ewa"], routes: fullDay }),
-      html: `<div class="cartouche card frag" data-s="0" style="padding:22px 30px;max-width:520px"><div class="kicker">Cała podróż · 9 przystanków</div><h1 style="font-size:50px;line-height:1.05">Największym skarbem jest powrót do domu.</h1>
-        <div style="margin-top:16px;display:flex;flex-direction:column;gap:10px;font:700 22px/1.2 var(--f-body)">
-          <span style="display:flex;gap:12px;align-items:center"><svg width="60" height="10"><line x1="2" y1="5" x2="58" y2="5" stroke="#A23B2A" stroke-width="5" stroke-dasharray="11 8"/></svg>pan Jan się gubi</span>
-          <span style="display:flex;gap:12px;align-items:center"><svg width="60" height="10"><line x1="2" y1="5" x2="58" y2="5" stroke="#C26A12" stroke-width="6"/></svg>Nawigator prowadzi offline</span>
-          <span style="display:flex;gap:12px;align-items:center"><svg width="60" height="10"><line x1="3" y1="5" x2="58" y2="5" stroke="#4F6E43" stroke-width="6" stroke-dasharray="0.1 10" stroke-linecap="round"/></svg>razem do domu</span>
-        </div></div>`,
-      notes: "Cały dzień na jednej mapie: prawdziwe ulice Mokotowa z OpenStreetMap, te same, po których prowadzi Nawigator. Największym skarbem jest powrót do domu.",
-    },
-    {
-      id: "liczby", title: "Dziennik: liczby", steps: 2,
+      id: "liczby", title: "Dziennik: liczby", steps: 1, paper: true,
       state: () => ({ cam: overviewCam, pins: 9, marks: ["house"], routes: fullDay }),
       html: `<div class="paper"><div class="head"><div class="kicker">Dziennik pokładowy · 1/3</div><h1>Twoje dane zostają w domu, tak jak powinny.</h1></div>
         <div class="tiles">
           <div class="tile frag" data-s="0"><div class="big">0 B</div><div class="lbl">danych w chmurze</div></div>
           <div class="tile frag" data-s="0"><div class="big">4 ms</div><div class="lbl">decyzja w telefonie<small>model 126 MB</small></div></div>
           <div class="tile frag" data-s="0"><div class="big">2 ms</div><div class="lbl">trasa po ulicach, offline<small>mapa 826 KB</small></div></div>
-          <div class="tile frag" data-s="1"><div class="big">74%</div><div class="lbl">swobodnych wypowiedzi zrozumianych<small>słowa kluczowe: 56%</small></div></div>
-          <div class="tile frag" data-s="1"><div class="big">13/13</div><div class="lbl">scenariuszy rozmowy po zabezpieczeniach</div></div>
-          <div class="tile frag" data-s="1"><div class="big">166</div><div class="lbl">testów<small>CI zielone</small></div></div>
+          <div class="tile frag" data-s="0"><div class="big">74%</div><div class="lbl">swobodnych wypowiedzi zrozumianych<small>słowa kluczowe: 56%</small></div></div>
+          <div class="tile frag" data-s="0"><div class="big">13/13</div><div class="lbl">scenariuszy rozmowy po zabezpieczeniach</div></div>
+          <div class="tile frag" data-s="0"><div class="big">166</div><div class="lbl">testów<small>CI zielone</small></div></div>
         </div></div>`,
       notes: "Dowody: zero bajtów w chmurze. Model decyzyjny 126 MB odpowiada w 4 ms, trasa liczy się w 2 ms. 74% swobodnych wypowiedzi zrozumianych, wobec 56% dla słów kluczowych. 13 na 13 scenariuszy, 166 testów, CI zielone.",
     },
     {
-      id: "klamstwa", title: "Dziennik: mały model kłamie", steps: 4,
+      id: "klamstwa", title: "Dziennik: mały model kłamie", steps: 1, paper: true,
       state: () => ({ cam: overviewCam, pins: 9, marks: ["house"], routes: fullDay }),
       html: `<div class="paper"><div class="head"><div class="kicker">Dziennik pokładowy · 2/3</div><h1>Mały model kłamie — pokazujemy, jak go łapiemy</h1></div>
         <div class="lies">
           <div class="lie frag" data-s="0"><div class="bad"><small>model</small><s>Zapisał czwartek jako poniedziałek</s></div><div class="arr">→</div><div class="good"><small>łapiemy</small>Daty liczy kod.</div></div>
-          <div class="lie frag" data-s="1"><div class="bad"><small>model</small><s>Dopisał wymyśloną godzinę</s></div><div class="arr">→</div><div class="good"><small>łapiemy</small>Bez godziny nie ma zapisu.</div></div>
-          <div class="lie frag" data-s="2"><div class="bad"><small>model</small><s>Wymyślił procenty</s></div><div class="arr">→</div><div class="good"><small>łapiemy</small>Liczby liczy program.</div></div>
+          <div class="lie frag" data-s="0"><div class="bad"><small>model</small><s>Dopisał wymyśloną godzinę</s></div><div class="arr">→</div><div class="good"><small>łapiemy</small>Bez godziny nie ma zapisu.</div></div>
+          <div class="lie frag" data-s="0"><div class="bad"><small>model</small><s>Wymyślił procenty</s></div><div class="arr">→</div><div class="good"><small>łapiemy</small>Liczby liczy program.</div></div>
         </div>
-        <div class="rule frag" data-s="3"><span>Kod wykrywa</span> · <span>model rozumie</span> · <span>człowiek zatwierdza</span></div></div>`,
+        <div class="rule frag" data-s="0"><span>Kod wykrywa</span> · <span>model rozumie</span> · <span>człowiek zatwierdza</span></div></div>`,
       notes: "Mały model kłamie, więc pokazujemy, jak go łapiemy. Zamienił czwartek na poniedziałek: daty liczy kod. Dopisał godzinę: bez godziny nie ma zapisu. Wymyślił procenty: liczby liczy program. Kod wykrywa, model rozumie, człowiek zatwierdza.",
     },
     {
-      id: "architektura", title: "Dziennik: architektura", steps: 2,
+      id: "architektura", title: "Dziennik: architektura", steps: 1, paper: true,
       state: () => ({ cam: overviewCam, pins: 9, marks: ["house"], routes: fullDay }),
       html: `<div class="paper"><div class="head"><div class="kicker">Dziennik pokładowy · 3/3</div><h1>Sześciu agentów, dwa urządzenia, zero chmury.</h1></div>
         <div class="arch frag" data-s="0">${archSVG()}</div>
-        <div class="rule frag" data-s="1" style="margin-top:0;font-size:40px">Inteligencja, która nie potrzebuje sieci.</div></div>`,
+        <div class="rule frag" data-s="0" style="margin-top:0;font-size:40px">Inteligencja, która nie potrzebuje sieci.</div></div>`,
       notes: "Architektura jako mapa: cztery agenty na telefonie pana Jana, dwa na laptopie Anny, połączone tylko domowym Wi-Fi. Zero chmury.",
     },
     {
       id: "koniec", title: "Pan Jan wrócił", steps: 1,
-      state: () => ({ cam: { x: 765, y: 500, z: 1.1, side: "center" }, marks: ["house"], routes: fullDay, glow: true, jan: [HOME[0] - 54, HOME[1] + 14], anna: [HOME[0] - 54, HOME[1] + 14] }),
+      state: () => ({ cam: { x: 765, y: 500, z: 1.6, side: "center" }, marks: ["house"], routes: fullDay, glow: true, jan: [HOME[0] - 54, HOME[1] + 14], anna: [HOME[0] - 54, HOME[1] + 14] }),
       html: `<div class="closing card frag" data-s="0"><img class="logo" src="logo-wracamy.png" alt="Wracamy">
         <div class="close-main">Pan Jan wrócił. Wracamy wszyscy.</div>
         <div class="slogan">Razem do domu, nawet gdy zgaśnie światło.</div></div>`,
@@ -575,9 +570,12 @@ ${ST.map((p, i) => svgPin(i + 1, p)).join("")}
   const stage = document.getElementById("stage");
   const LIVE = createWorld("live");
   stage.appendChild(LIVE.wrap);
+  const paperBg = document.createElement("div");
+  paperBg.className = "paper-bg";
+  stage.appendChild(paperBg);
   const layers = SLIDES.map((s, i) => {
     const d = document.createElement("section");
-    d.className = "layer";
+    d.className = "layer" + (s.paper ? " paper-layer" : "");
     d.setAttribute("aria-label", s.title);
     d.innerHTML = s.html;
     d.querySelectorAll("[data-s]").forEach((e) => e.classList.add("frag"));
@@ -611,6 +609,7 @@ ${ST.map((p, i) => svgPin(i + 1, p)).join("")}
       const sc = layers[i].querySelector(".scene-night");
       sc.animate([{ opacity: 1 }, { opacity: 0.25, offset: 0.25 }, { opacity: 0.9, offset: 0.45 }, { opacity: 0.35, offset: 0.62 }, { opacity: 1 }], { duration: 1700, easing: "ease-in-out" });
     }
+    paperBg.classList.toggle("on", !!SLIDES[i].paper);
     applyState(LIVE, SLIDES[i].state(st), anim);
     [...prog.children].forEach((e, k) => e.classList.toggle("done", k <= i));
     history.replaceState(null, "", `#${i + 1}`);
