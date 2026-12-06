@@ -41,3 +41,24 @@ describe("Nawigator na OSM Mokotowa", () => {
     (globalThis as unknown as { console: { log: (s: string) => void } }).console.log(`zgubiony→dom: ${r.distanceM} m, krok: ${p.step.instruction}, ulica przy przychodni: ${nearestStreetName(g, place("clinic"))}`);
   });
 });
+
+describe("Plan poszukiwań (Tropiciel + Łącznik + Nawigator)", async () => {
+  const { buildSearchPlan, rankLikelyLocations } = await import("../src");
+  const { profile } = await import("./helpers");
+  it("kroki: pomoc znajomego, dom, obejście po ulicach, 112 z godziną", () => {
+    const ranked = rankLikelyLocations({ profile, now: "2026-12-06T10:40:00+01:00", lastKnown: { lat: 52.19784, lng: 21.01202, ts: "2026-12-05T22:00:00+01:00" } });
+    const plan = buildSearchPlan({ profile, now: "2026-12-06T10:40:00+01:00", ranked, graph: g });
+    const kinds = plan.steps.map((s) => s.kind);
+    expect(kinds[0]).toBe("call");
+    expect(kinds).toContain("stay");
+    expect(kinds.filter((k) => k === "go").length).toBeGreaterThanOrEqual(2);
+    expect(kinds.at(-1)).toBe("police");
+    expect(plan.steps[0]!.contactId).not.toBe("anna"); // opiekunka sama szuka
+    expect(plan.totalM).toBeGreaterThan(500);
+    expect(plan.route.length).toBeGreaterThan(10);
+    expect(plan.steps.at(-1)!.title).toMatch(/do \d\d:\d\d/);
+    const go = plan.steps.find((s) => s.kind === "go")!;
+    expect(go.lookFor).toBeTruthy();
+    (globalThis as unknown as { console: { log: (s: string) => void } }).console.log(plan.steps.map((s) => `${s.n}. ${s.title} — ${s.detail}${s.lookFor ? ` [${s.lookFor}]` : ""}`).join("\n"));
+  });
+});

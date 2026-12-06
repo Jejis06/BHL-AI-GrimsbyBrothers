@@ -40,3 +40,11 @@ describe("geo", () => {
     expect(formatDistancePl(1234)).toBe("około 1,2 km");
   });
 });
+
+describe("formatDistancePl na granicy kilometra", async () => {
+  const { formatDistancePl } = await import("../src");
+  it("996 m → około 1,0 km; 994 m → około 990 metrów", () => {
+    expect(formatDistancePl(996)).toBe("około 1,0 km");
+    expect(formatDistancePl(994)).toBe("około 990 metrów");
+  });
+});

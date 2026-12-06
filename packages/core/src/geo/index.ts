@@ -90,6 +90,7 @@ export function navigation(from: LatLng, to: LatLng): Navigation {
 
 /** Odległość do odczytu na głos: "około 340 metrów", "około 1,2 km". */
 export function formatDistancePl(m: number): string {
-  if (m < 1000) return `około ${Math.max(10, Math.round(m / 10) * 10)} metrów`;
+  // 995 m zaokrągla się do 1000 — wtedy już kilometry („około 1,0 km”, nie „około 1000 metrów”)
+  if (Math.round(m / 10) * 10 < 1000) return `około ${Math.max(10, Math.round(m / 10) * 10)} metrów`;
   return `około ${(Math.round(m / 100) / 10).toFixed(1).replace(".", ",")} km`;
 }
