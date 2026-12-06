@@ -19,20 +19,25 @@ export interface SyncState {
   paired: { url: string } | null;
   running: boolean;
   lastSyncAt: string | null;
-  /** Znacznik czasu ostatniego wysłanego zdarzenia. */
+  /** Znacznik czasu ostatniego wysłanego zdarzenia (informacyjnie). */
   pushedUntil: string | null;
+  /**
+   * Ile zdarzeń z lokalnego dziennika (append-only) już wysłano. Po liczbie, nie po czasie: symulacja GPX
+   * ma znaczniki z innego dnia, a filtr „ts >= ostatni” gubił potem zdarzenia z czasem rzeczywistym.
+   */
+  pushedCount: number;
   lastError: string | null;
   lastResult: string | null;
 }
 
-let st: SyncState = { paired: null, running: false, lastSyncAt: null, pushedUntil: null, lastError: null, lastResult: null };
+let st: SyncState = { paired: null, running: false, lastSyncAt: null, pushedUntil: null, pushedCount: 0, lastError: null, lastResult: null };
 let pairing: PairingInfo | null = null;
 const listeners = new Set<() => void>();
 const set = (patch: Partial<SyncState>) => {
   st = { ...st, ...patch };
   listeners.forEach((l) => l());
 };
-const persist = () => writeJson(STATE_FILE, { lastSyncAt: st.lastSyncAt, pushedUntil: st.pushedUntil });
+const persist = () => writeJson(STATE_FILE, { lastSyncAt: st.lastSyncAt, pushedUntil: st.pushedUntil, pushedCount: st.pushedCount });
 
 export function useSync(): SyncState {
   return useSyncExternalStore(
@@ -46,12 +51,14 @@ export function useSync(): SyncState {
 
 /** Wklejony tekst z QR → zapis. Zwraca komunikat błędu albo null. */
 export async function pairFromText(text: string): Promise<string | null> {
-  const info = parsePairingPayload(text.trim());
+  // iOS zamienia " na „ ” “ (smart quotes) przy wpisywaniu — wtedy JSON z kodu QR się nie parsuje.
+  const normalized = text.trim().replace(/[“”„‟″«»]/g, '"').replace(/[‘’‚‛]/g, "'");
+  const info = parsePairingPayload(normalized);
   if (!info) return "To nie jest kod parowania Kotwicy.";
   if (info.apiVersion !== SYNC_API_VERSION) return `Inna wersja API (${info.apiVersion}).`;
   await SecureStore.setItemAsync(PAIR_KEY, JSON.stringify(info));
   pairing = info;
-  set({ paired: { url: info.url }, lastError: null, pushedUntil: null });
+  set({ paired: { url: info.url }, lastError: null, pushedUntil: null, pushedCount: 0 });
   persist();
   void syncNow();
   return null;
@@ -100,8 +107,10 @@ export function syncNow(): Promise<boolean> {
       }
       const { events, profile } = getAppState();
       const since = st.pushedUntil;
-      // >= : serwer pomija duplikaty po id, więc nie gubimy zdarzeń z tą samą sekundą
-      const toPush = since ? events.filter((e) => e.ts >= since) : events;
+      // dziennik wyczyszczony lokalnie → wyślij od początku (serwer pomija duplikaty po id)
+      const from = st.pushedCount <= events.length ? st.pushedCount : 0;
+      const toPush = events.slice(from);
+      const sentCount = events.length;
       const pushed = { added: 0 };
       for (let i = 0; i < toPush.length || i === 0; i += 400) {
         const r = await json<{ added: number }>("/events", { method: "POST", body: JSON.stringify({ events: toPush.slice(i, i + 400) }) });
@@ -111,8 +120,12 @@ export function syncNow(): Promise<boolean> {
 
       const tasks = profile.tasks;
       const t = tasks.length
-        ? await json<{ added: number; updated: number; rejected: unknown[] | number }>("/tasks", { method: "POST", body: JSON.stringify({ tasks }) })
+        ? await json<{ added: unknown[] | number; updated: unknown[] | number; rejected: unknown[] | number }>("/tasks", { method: "POST", body: JSON.stringify({ tasks }) })
         : { added: 0, updated: 0, rejected: 0 };
+      // serwer zwraca listy id (docs/sync-api.md mówi o liczbach) — liczymy jedno i drugie
+      const n = (v: unknown[] | number) => (Array.isArray(v) ? v.length : v);
+      const tAdded = n(t.added);
+      const tUpdated = n(t.updated);
 
       const raw = await json<unknown>("/profile");
       const parsed = ProfileSchema.safeParse(raw);
@@ -126,13 +139,13 @@ export function syncNow(): Promise<boolean> {
         }
       }
       const now = nowIso();
-      const rejected = Array.isArray(t.rejected) ? t.rejected.length : t.rejected;
-      const result = `wysłano ${pushed.added} zdarzeń, zadania +${t.added}/~${t.updated}${rejected ? ` (odrzucone ${rejected})` : ""}${pulled ? ", profil zaktualizowany" : ""}`;
+      const rejected = n(t.rejected);
+      const result = `wysłano ${pushed.added} zdarzeń, zadania: nowe ${tAdded}, zmienione ${tUpdated}${rejected ? `, odrzucone ${rejected}` : ""}${pulled ? ", profil zaktualizowany" : ""}`;
       appendEvents([
-        createEvent("sync", { direction: "push", ok: true, events: pushed.added, tasksAdded: t.added, tasksUpdated: t.updated, channel: "mobile" }, { now }),
+        createEvent("sync", { direction: "push", ok: true, events: pushed.added, tasksAdded: tAdded, tasksUpdated: tUpdated, channel: "mobile" }, { now }),
         createEvent("sync", { direction: "pull", ok: parsed.success, profileUpdated: pulled, channel: "mobile" }, { now }),
       ]);
-      set({ lastSyncAt: now, pushedUntil: until, lastError: null, lastResult: result });
+      set({ lastSyncAt: now, pushedUntil: until, pushedCount: sentCount, lastError: null, lastResult: result });
       persist();
       return true;
     } catch (e) {
@@ -153,10 +166,10 @@ const G = globalThis as unknown as { __kotwicaSyncTimer?: ReturnType<typeof setI
 
 /** Start: wczytuje parowanie i stan, synchronizuje od razu i co 5 minut. */
 export async function initSync(): Promise<void> {
-  const saved = (await readJson(STATE_FILE)) as { lastSyncAt?: string | null; pushedUntil?: string | null } | null;
+  const saved = (await readJson(STATE_FILE)) as { lastSyncAt?: string | null; pushedUntil?: string | null; pushedCount?: number } | null;
   const raw = await SecureStore.getItemAsync(PAIR_KEY).catch(() => null);
   pairing = raw ? parsePairingPayload(raw) : null;
-  set({ paired: pairing ? { url: pairing.url } : null, lastSyncAt: saved?.lastSyncAt ?? null, pushedUntil: saved?.pushedUntil ?? null });
+  set({ paired: pairing ? { url: pairing.url } : null, lastSyncAt: saved?.lastSyncAt ?? null, pushedUntil: saved?.pushedUntil ?? null, pushedCount: saved?.pushedCount ?? 0 });
   if (G.__kotwicaSyncTimer) clearInterval(G.__kotwicaSyncTimer);
   G.__kotwicaSyncTimer = setInterval(() => void syncNow(), EVERY_MS);
   void syncNow();
