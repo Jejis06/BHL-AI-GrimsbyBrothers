@@ -174,3 +174,25 @@ code.src { font-size: 11px; color: var(--faint); }
 @media (max-width: 1100px) { .dash { grid-template-columns: 1fr; } }
 @media (max-width: 860px) { .shell { grid-template-columns: 1fr; } .sidebar { position: static; height: auto; } main, .topbar { padding-left: 20px; padding-right: 20px; } }
 @media print { .sidebar, .topbar, nav, .bar button, section:not(.report) { display: none !important; } .shell { display: block; } .report { border: 0; box-shadow: none; } }
+
+/* ——— plan poszukiwań (tryb kryzysowy) ——— */
+.plan { border-color: var(--terra-line); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.step { display: grid; grid-template-columns: 48px 1fr; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); transition: background 0.2s, opacity 0.2s; }
+.step .num { width: 40px; height: 40px; border-radius: 50%; background: var(--terra); color: #fff; font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+.step.call .num, .step.stay .num { background: var(--primary-2); }
+.step.police { background: var(--terra-soft); border-color: var(--terra-line); }
+.step .kind { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.step h3 { margin: 2px 0 6px; font-size: 18px; }
+.step p { margin: 0 0 8px; color: var(--text); font-size: 15px; line-height: 1.45; }
+.step .lookfor { background: var(--mint-2); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+.step .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.step .actions a { text-decoration: none; }
+.btn-terra.small { padding: 10px 14px; font-size: 14px; }
+.step .check { font-size: 14px; color: var(--muted); display: inline-flex; flex-direction: row; gap: 6px; align-items: center; margin-left: auto; white-space: nowrap; }
+.step .check input { margin: 0; }
+.step.done { opacity: 0.55; }
+.step.done h3 { text-decoration: line-through; }
+.step.done .num { background: #9db8a8; }
+details summary { cursor: pointer; list-style: none; }
+details summary::-webkit-details-marker { display: none; }

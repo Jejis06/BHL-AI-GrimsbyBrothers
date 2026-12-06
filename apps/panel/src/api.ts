@@ -1,5 +1,5 @@
 /** Klient sync servera (apps/agent --serve). Panel działa na tym samym Macu, więc token pobiera z /pairing. */
-import type { Event, LearnedPlace, LikelyLocation, LocationSample, PoliceReport, Profile } from "@kotwica/core";
+import type { Event, LearnedPlace, LikelyLocation, LocationSample, PoliceReport, Profile, SearchPlan } from "@kotwica/core";
 
 export const DEFAULT_SERVER = (import.meta.env.VITE_KOTWICA_SERVER as string | undefined) ?? "http://127.0.0.1:8787";
 
@@ -71,6 +71,7 @@ export interface SearchResult {
   now: string;
   lastKnown: LocationSample | null;
   ranked: LikelyLocation[];
+  plan: SearchPlan;
   report: PoliceReport;
   reportText: string;
 }

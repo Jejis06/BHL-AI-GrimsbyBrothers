@@ -17,6 +17,7 @@ import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { networkInterfaces } from "node:os";
 import { basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   APP_NAME,
   PushEventsBodySchema,
@@ -30,6 +31,10 @@ import {
   toLocalIso,
   addDays,
   buildPoliceReport,
+  buildSearchPlan,
+  loadStreetGraph,
+  type StreetGraph,
+  type StreetGraphFile,
   dayStats,
   executeTool,
   learnedFromEvents,
@@ -57,6 +62,8 @@ export interface SyncServerOptions {
   now?: () => string;
   /** Historia zdarzeń wgrywana do stanu przy pierwszym starcie (np. data/history/*.events.jsonl). */
   seedHistoryPath?: string;
+  /** Graf ulic OSM do planu poszukiwań (domyślnie data/osm/mokotow.graph.json). */
+  graphPath?: string;
   /** Lokalny model dla czatu opiekuna w panelu (POST /chat). Bez niego czat zwraca 503. */
   provider?: LLMProvider;
 }
@@ -147,6 +154,14 @@ export async function startSyncServer(opts: SyncServerOptions) {
   const url = `http://${lanAddress()}:${port}`;
   await store.load(); // walidacja stanu na starcie
   const chats = new Map<string, { history: ChatMessage[]; pending: unknown }>();
+  // graf ulic OSM (ten sam co Nawigator w telefonie) — do trasy obejścia w planie poszukiwań
+  let graph: StreetGraph | null = null;
+  const graphPath = opts.graphPath ?? fileURLToPath(new URL("../../../data/osm/mokotow.graph.json", import.meta.url));
+  try {
+    graph = loadStreetGraph(JSON.parse(await readFile(graphPath, "utf8")) as StreetGraphFile);
+  } catch {
+    log(`brak grafu ulic (${graphPath}) — plan poszukiwań bez trasy po ulicach`);
+  }
 
   const send = (res: ServerResponse, status: number, body: unknown) => {
     res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
@@ -240,8 +255,9 @@ export async function startSyncServer(opts: SyncServerOptions) {
           const last = samplesFromEvents(events).filter((x) => x.ts <= at).at(-1) ?? null;
           const ranked = rankLikelyLocations({ profile, now: at, lastKnown: last, learned: learnedFromEvents(profile, events) });
           const report = buildPoliceReport({ profile, now: at, lastKnown: last, likely: ranked });
+          const plan = buildSearchPlan({ profile, now: at, ranked, graph });
           await store.appendEvents([createEvent("search_ranked", { top: ranked.slice(0, 3).map((r) => ({ id: r.id, p: r.probability })), channel: "panel" }, { now: at })]);
-          return send(res, 200, { now: at, lastKnown: last, ranked, report, reportText: renderPoliceReport(report) });
+          return send(res, 200, { now: at, lastKnown: last, ranked, plan, report, reportText: renderPoliceReport(report) });
         }
         case "POST /chat": {
           if (!opts.provider) throw new HttpError(503, "Brak lokalnego modelu (uruchom Ollamę z Bielikiem)");
