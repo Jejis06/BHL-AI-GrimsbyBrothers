@@ -36,9 +36,13 @@ export function StreetMap({ pins, lines = [], height = 560, focus }: { pins: Map
       s = Math.min(s, p.lat); n = Math.max(n, p.lat);
       w = Math.min(w, p.lng); e = Math.max(e, p.lng);
     }
-    const padLat = Math.max(0.0015, (n - s) * 0.12);
-    const padLng = Math.max(0.0025, (e - w) * 0.12);
-    s -= padLat; n += padLat; w -= padLng; e += padLng;
+    // minimalny zasięg (ok. 700 × 700 m) i zapas na etykiety po prawej stronie pinezek
+    const cLat = (s + n) / 2, cLng = (w + e) / 2;
+    if (n - s < 0.0065) { s = cLat - 0.00325; n = cLat + 0.00325; }
+    if (e - w < 0.0105) { w = cLng - 0.00525; e = cLng + 0.00525; }
+    const padLat = Math.max(0.0012, (n - s) * 0.1);
+    const padLng = Math.max(0.002, (e - w) * 0.08);
+    s -= padLat; n += padLat; w -= padLng; e += padLng + (e - w) * 0.18;
     // zachowaj proporcje (lng skrócone o cos(lat))
     const k = Math.cos((((s + n) / 2) * Math.PI) / 180);
     const geoW = (e - w) * k;

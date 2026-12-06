@@ -8,6 +8,7 @@
 import type { LocationSample, Profile } from "../schema";
 import { formatDistancePl, haversineM, type LatLng } from "../geo";
 import { diffMinutes, isoDayOfWeek, localDate, localTime, minutesOfDay } from "../time";
+import { plPlural } from "../text";
 import type { LearnedPlace } from "../places";
 import { SENIOR_WALK_M_PER_MIN } from "../navigator";
 
@@ -33,6 +34,15 @@ export interface TrackerInput {
   learned?: readonly LearnedPlace[];
   /** Ile pozycji zwrócić. */
   limit?: number;
+}
+
+/** „dziś 9:12”, „wczoraj 22:00”, „3.12 18:40”. */
+export function lastKnownLabel(ts: string, now: string): string {
+  const d = localDate(ts);
+  const today = localDate(now);
+  const y = new Date(Date.parse(`${today}T12:00:00Z`) - 86400000).toISOString().slice(0, 10);
+  const day = d === today ? "dziś" : d === y ? "wczoraj" : `${Number(d.slice(8, 10))}.${d.slice(5, 7)}`;
+  return `${day} ${localTime(ts)}`;
 }
 
 /** Ranking miejsc do sprawdzenia, od najbardziej prawdopodobnego. */
@@ -97,16 +107,19 @@ export function rankLikelyLocations(input: TrackerInput): LikelyLocation[] {
     const pl = l.matchedPlaceId ? profile.places.find((p) => p.id === l.matchedPlaceId) : undefined;
     // dom: pacjent spędza tam większość czasu, ale skoro go szukamy, to go tam nie ma — bez bonusu z historii
     if (pl?.kind === "home") continue;
-    const c = pl ? get(pl.id, pl.name, pl, pl.id) : get(l.id, `Częste miejsce (${l.visits} wizyt)`, l);
+    const c = pl ? get(pl.id, pl.name, pl, pl.id) : get(l.id, `Częste miejsce (${plPlural(l.visits, "wizyta", "wizyty", "wizyt")})`, l);
     const s = Math.min(0.35, 0.05 * hourVisits + 0.03 * dayVisits);
     c.score += s;
     c.reasons.push(`bywa tu o tej porze (${hourVisits}× w historii, ${dayVisits}× w ten dzień tygodnia)`);
     c.source.push(`places.learned[${l.id}]`);
   }
   if (lastKnown) {
-    const c = get("last_known", `Ostatnia znana pozycja (${localTime(lastKnown.ts)})`, lastKnown);
-    c.score += sinceLast !== null && sinceLast < 30 ? 0.4 : 0.15;
-    c.reasons.push(`ostatnia próbka GPS o ${localTime(lastKnown.ts)}`);
+    const when = lastKnownLabel(lastKnown.ts, now);
+    // ostatnia pozycja w znanym miejscu (np. wczoraj wieczorem w domu) — dopisujemy do tego miejsca, bez osobnej pinezki
+    const at = profile.places.find((p) => haversineM(p, lastKnown) <= p.radiusM + 30);
+    const c = at ? get(at.id, at.name, at, at.id) : get("last_known", `Ostatnia znana pozycja (${when})`, lastKnown);
+    c.score += sinceLast !== null && sinceLast < 30 ? 0.4 : at ? 0.05 : 0.15;
+    c.reasons.push(`ostatnia próbka GPS: ${when}`);
     c.source.push("sync.lastLocation");
   }
 

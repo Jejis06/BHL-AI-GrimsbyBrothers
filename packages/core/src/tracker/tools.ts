@@ -8,6 +8,7 @@ import { learnPlaces, type LearnedPlace } from "../places";
 import { rankLikelyLocations } from "./index";
 import { buildPoliceReport, dayStats, renderPoliceReport } from "../chronicle";
 import { addDays, localDate, localTime } from "../time";
+import { plPlural } from "../text";
 
 /** Próbki lokalizacji z dziennika (zdarzenia location_sample). */
 export function samplesFromEvents(events: readonly Event[]): LocationSample[] {
@@ -113,8 +114,9 @@ export function caregiverTools(data: CaregiverData, userText = ""): AgentExtraTo
 export function prefetchCaregiverTool(userText: string): string | null {
   const t = userText.toLowerCase();
   if (/polic|zgłosz|zglosz|raport|zaginię|zaginie/.test(t)) return "raport_dla_policji";
+  // „gdzie lubi bywać” to pytanie o nawyki, nie o to, gdzie jest teraz — sprawdzamy przed „gdzie”
+  if (/częst|czest|bywa|lubi|ulubion/.test(t)) return "czeste_miejsca";
   if (/gdzie|szuka|zgubi|nie wrócił|nie wrocil|może być|moze byc/.test(t)) return "gdzie_jest";
-  if (/częst|czest|bywa|lubi|miejsc/.test(t)) return "czeste_miejsca";
   if (/podsumuj|wczoraj|jak minął|jak minal|dzień|dzien/.test(t)) return "podsumowanie_dnia";
   return null;
 }
@@ -131,4 +133,25 @@ export function percentagesMatch(say: string, ranked: readonly { probability: nu
   const allowed = ranked.map((r) => Math.round(r.probability * 100));
   const found = [...say.matchAll(/(\d{1,3})\s?%/g)].map((m) => Number(m[1]));
   return found.every((n) => allowed.some((a) => Math.abs(a - n) <= 1));
+}
+
+/**
+ * Pytania, na które odpowiedź w całości liczy kod (raport dla policji, częste miejsca): zwracamy ją od razu,
+ * bez modelu — szybciej (sekunda zamiast minuty) i bez ryzyka, że model skróci lub przekręci fakty.
+ */
+export function directCaregiverAnswer(data: CaregiverData, userText: string, now: string): { tool: string; say: string; citations: string[] } | null {
+  const tool = prefetchCaregiverTool(userText);
+  const env = { profile: data.profile, context: { now } };
+  const t = caregiverTools(data, userText).find((x) => x.spec.name === tool);
+  if (!t || (tool !== "raport_dla_policji" && tool !== "czeste_miejsca")) return null;
+  const r = t.run({}, env);
+  if (tool === "raport_dla_policji") return { tool, say: (r.data as { text: string }).text, citations: r.source };
+  const places = (r.data as { places: { name: string; visits: number; hours: number; typicalHour: string; inProfile: boolean }[] }).places.filter((p) => p.name !== "Dom");
+  const fmt = (p: (typeof places)[number]) =>
+    `${p.inProfile ? p.name : "nowe miejsce (do zatwierdzenia w panelu)"} — ${plPlural(p.visits, "wizyta", "wizyty", "wizyt")}, zwykle ok. ${p.typicalHour}`;
+  return {
+    tool,
+    say: places.length ? `Z historii z ostatnich 14 dni tata najczęściej bywa: ${places.slice(0, 5).map(fmt).join("; ")}.` : "Brak historii lokalizacji — telefon jeszcze się nie zsynchronizował.",
+    citations: r.source,
+  };
 }

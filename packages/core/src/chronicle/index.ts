@@ -81,7 +81,7 @@ export function renderPoliceReport(r: PoliceReport): string {
   L.push(`Alergie: ${r.allergies.join(", ") || "brak"}${r.bloodType ? ` · grupa krwi: ${r.bloodType}` : ""}`);
   if (r.lastKnown) {
     L.push(
-      `Ostatnia znana pozycja: ${localTime(r.lastKnown.time)}${r.lastKnown.distanceFromHomeM !== undefined ? `, ${formatDistancePl(r.lastKnown.distanceFromHomeM)} od domu` : ""} — ${r.lastKnown.mapLink}`,
+      `Ostatnia znana pozycja: ${localDate(r.lastKnown.time)} ${localTime(r.lastKnown.time)}${r.lastKnown.distanceFromHomeM !== undefined ? `, ${formatDistancePl(r.lastKnown.distanceFromHomeM)} od domu` : ""} — ${r.lastKnown.mapLink}`,
     );
   }
   if (r.likely.length) {

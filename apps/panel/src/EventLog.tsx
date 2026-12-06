@@ -17,6 +17,15 @@ const LABELS: Record<string, string> = {
   decision_proposed: "decyzja modelu (propozycja)",
   decision_accepted: "decyzja przyjęta",
   decision_rejected: "decyzja odrzucona",
+  intent_classified: "Tłumacz: intencja",
+  crisis_options_shown: "Tłumacz: przyciski",
+  crisis_option_chosen: "wybrana opcja",
+  route_started: "Nawigator: start",
+  route_arrived: "Nawigator: na miejscu",
+  contact_drafted: "Łącznik: wiadomość",
+  places_learned: "wykryte miejsca",
+  search_ranked: "Tropiciel: ranking",
+  report_generated: "Kronikarz: raport",
 };
 
 function summary(e: Event): string {
@@ -38,6 +47,22 @@ function summary(e: Event): string {
       return `${p.provider} ${p.model ?? ""} · ${p.latencyMs} ms · ${p.promptTokens ?? "?"}+${p.completionTokens ?? "?"} tok`;
     case "tool_call":
       return `${p.name}${p.error ? ` — błąd: ${p.error}` : ""}`;
+    case "intent_classified":
+      return `${p.intent} (${p.method}, pewność ${Math.round(Number(p.confidence ?? 0) * 100)}%)${p.latencyMs !== undefined ? ` · ${Math.round(Number(p.latencyMs))} ms` : ""}`;
+    case "crisis_options_shown":
+      return Array.isArray(p.options) ? p.options.join(", ") : "";
+    case "crisis_option_chosen":
+      return String(p.optionId ?? "");
+    case "route_started":
+      return `do ${p.placeId ?? "celu"} · ${p.distanceM} m (${p.mode === "graph" ? "ulicami" : "linia prosta"})`;
+    case "route_arrived":
+      return `${p.placeId ?? "cel"}`;
+    case "contact_drafted":
+      return `do ${p.contactId} · ${p.channel}${p.includesLocation ? " · z położeniem" : ""}`;
+    case "search_ranked":
+      return Array.isArray(p.top) ? (p.top as { id: string; p: number }[]).map((x) => `${x.id} ${Math.round(x.p * 100)}%`).join(", ") : "";
+    case "report_generated":
+      return String(p.kind ?? "");
     case "sync":
       return `${p.what ?? ""} ${p.direction === "push" ? "z telefonu" : "do telefonu"}${p.version ? ` · profil v${p.version}` : ""}${Array.isArray(p.added) && p.added.length ? ` · +${p.added.length} zadań` : ""}`;
     default:
