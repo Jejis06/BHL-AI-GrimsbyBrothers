@@ -36,7 +36,7 @@ function summary(e: Event): string {
     case "escalation_level":
       return `L${p.from} → L${p.to}: ${p.reason}`;
     case "patient_answer":
-      return `„${p.text ?? ""}” → ${p.classification ?? "?"}`;
+      return `„${p.text ?? ""}”${p.classification ? ` → ${p.classification}` : " → Tłumacz"}`;
     case "action_proposed":
     case "action_confirmed":
     case "action_rejected": {
@@ -96,7 +96,8 @@ export function EventLog({ api }: { api: SyncApi }) {
       events
         .filter((e) => (type ? e.type === type : !hideTech || (e.type !== "llm_call" && e.type !== "tool_call" && e.type !== "location_sample")))
         .slice()
-        .reverse(),
+        // po czasie zdarzenia (najnowsze na górze), nie w kolejności dopisania — trasa GPX z demo ma inne daty
+        .sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts)),
     [events, type, hideTech],
   );
 

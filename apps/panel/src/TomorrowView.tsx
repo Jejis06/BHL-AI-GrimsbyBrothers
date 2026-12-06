@@ -23,7 +23,7 @@ export function TomorrowView({ api, profile }: { api: SyncApi; profile: Profile 
                 <td>{i.time}</td>
                 <td>{i.title}{i.why ? <span className="muted"> — {i.why}</span> : null}</td>
                 <td>{i.placeName ?? <span className="warn">brak miejsca</span>}</td>
-                <td>{i.kind === "routine" ? "nawyk" : t?.source === "patient" ? <b className="hl">dodane przez tatę</b> : "opiekun"}</td>
+                <td>{i.kind === "routine" ? "nawyk" : t?.source === "patient" ? <b className="hl">dodane przez tatę</b> : t ? "opiekun" : <span className="muted">z telefonu (odświeżam…)</span>}</td>
               </tr>
             );
           })}

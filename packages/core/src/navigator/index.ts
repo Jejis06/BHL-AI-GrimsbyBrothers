@@ -243,7 +243,9 @@ export function routeTo(g: StreetGraph | null, from: LatLng, to: LatLng, label =
     const name = edgeName(g, a, b);
     const brg = bearingDeg(pt(g, a), pt(g, b));
     const len = haversineM(pt(g, a), pt(g, b));
-    if (name !== curName && k > 0) {
+    // nowy krok: inna ulica albo wyraźny skręt na ścieżce bez nazwy (inaczej „Idź chodnikiem, 1400 m” przykryje skręty)
+    const unnamedTurn = name < 0 && curName < 0 && curDist >= 40 && Math.abs(((brg - prevBearing + 540) % 360) - 180) >= 45;
+    if ((name !== curName || unnamedTurn) && k > 0) {
       steps.push(makeStep(g, firstWord, curName, curDist, curFrom));
       firstWord = turnWord(brg - prevBearing);
       curName = name;
@@ -293,7 +295,8 @@ export function simplifySteps(steps: readonly RawStep[]): RouteStep[] {
   const out: RawStep[] = [];
   for (const s of xs) {
     const prev = out[out.length - 1];
-    if (prev && prev.street === s.street) prev.distanceM += s.distanceM;
+    // łączymy tylko kroki tą samą nazwaną ulicą; bezimienne ścieżki rozdzielił skręt
+    if (prev && prev.street && prev.street === s.street) prev.distanceM += s.distanceM;
     else out.push(s);
   }
   return out.map((s, i) => {
@@ -309,7 +312,7 @@ export interface NavigationProgress {
   stepIndex: number;
   /** Ile zostało do celu (m). */
   remainingM: number;
-  /** Kierunek (azymut) do następnego punktu trasy — dla strzałki. */
+  /** Kierunek (azymut) do punktu trasy ok. 25 m przed pacjentem — dla strzałki. */
   bearingDeg: number;
   direction: string;
   /** Czy pacjent zszedł z trasy (> offRouteM od najbliższego punktu). */
@@ -318,8 +321,9 @@ export interface NavigationProgress {
 }
 
 /** Postęp na trasie dla bieżącej pozycji (strzałka, polecenie, zejście z trasy, dotarcie). */
-export function routeProgress(route: Route, at: LatLng, opts: { offRouteM?: number; arriveM?: number } = {}): NavigationProgress {
+export function routeProgress(route: Route, at: LatLng, opts: { offRouteM?: number; arriveM?: number; lookAheadM?: number } = {}): NavigationProgress {
   const offRouteM = opts.offRouteM ?? 60;
+  const lookAheadM = opts.lookAheadM ?? 25;
   const arriveM = opts.arriveM ?? 30;
   let bestI = 0;
   let bestD = Infinity;
@@ -339,7 +343,15 @@ export function routeProgress(route: Route, at: LatLng, opts: { offRouteM?: numb
   route.steps.forEach((s, i) => {
     if (s.fromIndex <= bestI) stepIndex = i;
   });
-  const b = bearingDeg(at, route.points[nextI]!);
+  // strzałka: pierwszy punkt trasy co najmniej lookAheadM przed nami (najbliższy węzeł bywa kilka metrów obok → losowy kierunek)
+  let aim = end;
+  for (let i = nextI; i < route.points.length; i++) {
+    if (haversineM(at, route.points[i]!) >= lookAheadM) {
+      aim = route.points[i]!;
+      break;
+    }
+  }
+  const b = bearingDeg(at, aim);
   return {
     step: route.steps[stepIndex]!,
     stepIndex,
