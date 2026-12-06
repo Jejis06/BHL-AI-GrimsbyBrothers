@@ -6,6 +6,7 @@ import { appendEvents, useAppState } from "../store/appStore";
 import { useNetwork } from "../monitoring/network";
 import { getClassifier, noteClassifyLatency } from "../llm/embeddingProvider";
 import { BigButton } from "../patient/components";
+import { OutboxBanner } from "../patient/OutboxBanner";
 import { patientStyles, pc } from "../patient/style";
 import { Icon, type IconName } from "../patient/icons";
 import { currentContext } from "../patient/templates";
@@ -78,6 +79,11 @@ export function CrisisScreen() {
     }
   }
 
+  // Słowa przekazane z ekranu alarmu („nie wiem, boję się”) → od razu do Tłumacza.
+  useEffect(() => {
+    if (crisis.words && !crisis.intent) void understand(crisis.words);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function sms(contactId?: string) {
     const res = await sendLiaisonSms({ ...(contactId ? { contactId } : {}), ...(intent ? { intent: intent.intent } : {}), words: crisis.words });
     const c = profile.contacts.find((x) => x.id === res.draft.contactId);
@@ -143,6 +149,8 @@ export function CrisisScreen() {
           <Text style={s.answerText}>{note}</Text>
         </View>
       )}
+      {/* Sieć wróciła, a w kolejce czeka SMS sprzed chwili — przypomnienie także w trybie kryzysowym. */}
+      {net.online && <OutboxBanner s={s} />}
       {smsFor && <BigButton s={s} icon="message" title={`Wyślij SMS z miejscem: ${profile.contacts.find((c) => c.id === smsFor)?.name.split(" ")[0] ?? ""}`} onPress={() => void sms(smsFor)} />}
       <View style={{ gap: 12 }}>
         {options.map((o, i) => (

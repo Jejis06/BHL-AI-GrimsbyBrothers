@@ -24,8 +24,9 @@ const set = (patch: Partial<CrisisState>) => {
   listeners.forEach((l) => l());
 };
 
-export function openCrisis(origin: CrisisState["origin"]): void {
-  set({ open: true, screen: "crisis", origin, placeId: null });
+/** Otwiera Tłumacza. `words` — słowa pacjenta wpisane gdzie indziej (np. na ekranie alarmu): Tłumacz od razu je rozpozna. */
+export function openCrisis(origin: CrisisState["origin"], words?: string): void {
+  set({ open: true, screen: "crisis", origin, placeId: null, ...(words ? { words, intent: null } : {}) });
 }
 
 export function openNavigator(placeId: string): void {
