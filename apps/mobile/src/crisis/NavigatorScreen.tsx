@@ -266,7 +266,7 @@ function RouteMap(props: { graph: StreetGraph | null; route: Route; here: LatLng
           <Circle cx={tx} cy={ty - 30} r={10} fill="#A33A2B" stroke="#fff" strokeWidth={3} />
         </G>
         <Circle cx={hx} cy={hy} r={16} fill="rgba(27,94,191,0.18)" />
-        <Circle cx={hx} cy={hy} r={9} fill={pc.primary} stroke="#fff" strokeWidth={3} />
+        <Circle cx={hx} cy={hy} r={9} fill="#2F6FDE" stroke="#fff" strokeWidth={3} />
       </Svg>
     </View>
   );
