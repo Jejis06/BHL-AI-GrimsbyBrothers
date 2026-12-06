@@ -1,6 +1,6 @@
 # AGENTS.md — przewodnik po kodzie dla agentów AI i recenzentów
 
-Kotwica to lokalny system wieloagentowy dla osób z chorobą Alzheimera i ich opiekunów, działający w blackoucie bez internetu. **6 agentów, 2 urządzenia, 0 chmury.** Ten plik mówi, gdzie co jest i jak to sprawdzić. Instrukcje pracy w repo dla agentów-programistów: [CLAUDE.md](CLAUDE.md).
+Wracamy to lokalny system wieloagentowy dla osób z chorobą Alzheimera i ich opiekunów, działający w blackoucie bez internetu. **6 agentów, 2 urządzenia, 0 chmury.** Ten plik mówi, gdzie co jest i jak to sprawdzić. Instrukcje pracy w repo dla agentów-programistów: [CLAUDE.md](CLAUDE.md).
 
 ## Szybka weryfikacja
 

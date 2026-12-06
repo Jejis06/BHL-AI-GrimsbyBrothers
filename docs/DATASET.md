@@ -1,4 +1,4 @@
-# Zbiory danych — Kotwica
+# Zbiory danych — Wracamy
 
 Opis wszystkich danych użytych w projekcie (wymóg regulaminu, SPEC §11).
 **Żadne dane nie dotyczą prawdziwych osób.** W działającym systemie dane pacjenta nie opuszczają urządzeń (telefon ↔ komputer opiekuna w sieci lokalnej).

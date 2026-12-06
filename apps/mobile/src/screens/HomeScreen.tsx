@@ -89,9 +89,9 @@ export function HomeScreen(props: { onOpenChat: () => void }) {
         {/* nagłówek: logo + czytanie na głos */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: pc.primary, alignItems: "center", justifyContent: "center" }}>
-            <Icon name="anchor" color="#fff" size={24} />
+            <Icon name="home" color="#fff" size={24} />
           </View>
-          <Text style={{ flex: 1, fontSize: 26, fontWeight: "800", color: pc.text }}>Kotwica</Text>
+          <Text style={{ flex: 1, fontSize: 26, fontWeight: "800", color: pc.text }}>Wracamy</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Przeczytaj na głos" onPress={readAloud} style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: pc.mint, alignItems: "center", justifyContent: "center" }}>
             <Icon name="speaker" color={pc.primary} size={26} />
           </Pressable>
@@ -186,7 +186,7 @@ export function HomeScreen(props: { onOpenChat: () => void }) {
 
         <Pressable accessibilityRole="button" onPress={props.onOpenChat} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 10 }}>
           <Icon name="chat" color={pc.primary} size={20} />
-          <Text style={{ fontSize: s.sub.fontSize + 2, fontWeight: "700", color: pc.primary }}>Porozmawiaj z Kotwicą</Text>
+          <Text style={{ fontSize: s.sub.fontSize + 2, fontWeight: "700", color: pc.primary }}>Porozmawiaj z asystentem</Text>
         </Pressable>
       </ScrollView>
 

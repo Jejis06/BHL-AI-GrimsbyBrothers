@@ -22,7 +22,7 @@ Przeczytaj CLAUDE.md i docs/SPEC.md. Robisz INIT monorepo, na którym dwie osoby
 Zrób:
 1. npm workspaces w root package.json: packages/*, apps/*. Skrypty z CLAUDE.md (typecheck, test, mobile, ios, agent, agent:serve, panel). tsconfig.base.json (strict, ESM). .gitignore (node_modules, *.gguf, .env*, ios/, android/ w apps/mobile, dist, .expo). .editorconfig. Node >= 20.
 2. packages/core (nazwa paczki @kotwica/core), TypeScript + zod + vitest. Zaimplementuj KONTRAKT z SPEC §3–§7 jako typy i sygnatury:
-   - src/brand.ts (APP_NAME = "Kotwica")
+   - src/brand.ts (APP_NAME = "Wracamy")
    - src/schema: Profile, Contact, Place, Routine, Task, Medical, Preferences, Thresholds, Event (zod + eksport typów)
    - src/tools: definicje narzędzi read-only z §4 (nazwa, opis PL, JSON schema argumentów) + funkcje implementujące je na obiekcie Profile i kontekście (pełne implementacje, to proste odczyty; każdy wynik ma pole source)
    - src/actions: typy akcji z §4 (discriminated union), zod schematy, flaga requiresConfirmation; validateAction() może być stubem z TODO

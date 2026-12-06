@@ -64,7 +64,7 @@ export function buildPoliceReport(input: { profile: Profile; now: string; lastKn
       `Proszę zwracać się: „${id.preferredAddress}”. Mówić spokojnie, krótkimi zdaniami.`,
       "Może nie pamiętać adresu ani tego, po co wyszedł. Nie wypytywać — podpowiadać.",
       first ? `Uspokaja go wiadomość, że zaraz przyjdzie ${first.relation} (${first.name.split(" ")[0]}).` : "Zaproponować telefon do rodziny.",
-      "W telefonie ma aplikację Kotwica z kartą ICE (dane i numery bliskich).",
+      "W telefonie ma aplikację Wracamy z kartą ICE (dane i numery bliskich).",
     ],
     source: ["profile.identity", "profile.medical", ...(home ? [`profile.places[${home.id}]`] : []), ...profile.contacts.slice(0, 3).map((c) => `profile.contacts[${c.id}]`), ...(lastKnown ? ["sync.lastLocation"] : [])],
   };
@@ -74,7 +74,7 @@ export function buildPoliceReport(input: { profile: Profile; now: string; lastKn
 export function renderPoliceReport(r: PoliceReport): string {
   const L: string[] = [];
   L.push(`ZGŁOSZENIE ZAGINIĘCIA — ${r.person.fullName}, ${r.person.age} lat (ur. ${r.person.birthDate})`);
-  L.push(`Sporządzono: ${localDate(r.generatedAt)} ${localTime(r.generatedAt)} (Kotwica, dane przetworzone lokalnie)`);
+  L.push(`Sporządzono: ${localDate(r.generatedAt)} ${localTime(r.generatedAt)} (Wracamy, dane przetworzone lokalnie)`);
   if (r.person.homeAddress) L.push(`Adres zamieszkania: ${r.person.homeAddress}`);
   L.push(`Choroby: ${r.condition.join(", ") || "—"}`);
   L.push(`Leki: ${r.medications.map((m) => `${m.name} ${m.dose} (${m.schedule})`).join("; ") || "—"}`);

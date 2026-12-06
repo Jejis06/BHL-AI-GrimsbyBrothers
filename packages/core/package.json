@@ -2,7 +2,7 @@
   "name": "@kotwica/core",
   "version": "0.1.0",
   "private": true,
-  "description": "Kontrakt i logika biznesowa Kotwicy (czyste funkcje, bez zależności od RN/Node)",
+  "description": "Kontrakt i logika biznesowa aplikacji Wracamy (czyste funkcje, bez zależności od RN/Node)",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",

@@ -82,9 +82,9 @@ export function App() {
     <div className="shell">
       <aside className="sidebar">
         <div className="logo">
-          <Icon name="anchor" size={40} strokeWidth={2} className="ok" />
+          <Icon name="home" size={40} strokeWidth={2} className="ok" />
           <div>
-            <b>kotwica.</b>
+            <b>wracamy.</b>
             <small>PANEL OPIEKUNA</small>
           </div>
         </div>
@@ -164,7 +164,7 @@ export function App() {
           {tab === "pairing" && pairing && <PairingView pairing={pairing} />}
           <div className="footer-note">
             <span>Twoje dane nie opuszczają tego komputera.</span>
-            <span>Kotwica · spokojnie, jesteśmy blisko.</span>
+            <span>Wracamy · spokojnie, jesteśmy blisko.</span>
           </div>
         </main>
       </div>

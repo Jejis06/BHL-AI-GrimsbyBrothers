@@ -93,5 +93,5 @@
   <line x1="0" y1="32" x2="60" y2="32" stroke="#C26A12" stroke-width="7"/><text x="72" y="38">Nawigator prowadzi offline</text>
   <line x1="0" y1="64" x2="60" y2="64" stroke="#2F5D2F" stroke-width="5" stroke-dasharray="4 10"/><text x="72" y="70">razem do domu</text>
 </g>
-<text x="1560" y="960" text-anchor="end" font-size="14" fill="#5B3A1A">© OpenStreetMap contributors (ODbL) · Kotwica</text>
+<text x="1560" y="960" text-anchor="end" font-size="14" fill="#5B3A1A">© OpenStreetMap contributors (ODbL) · Wracamy</text>
 </svg>

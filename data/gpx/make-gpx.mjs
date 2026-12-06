@@ -28,7 +28,7 @@ function route(name, desc, startIso, waypoints, stepM = 35, everyS = 30) {
     .map(([lat, lon], i) => `      <trkpt lat="${lat.toFixed(6)}" lon="${lon.toFixed(6)}"><time>${new Date(t0 + i * everyS * 1000).toISOString()}</time></trkpt>`)
     .join("\n");
   const gpx = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Kotwica make-gpx.mjs" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="Wracamy make-gpx.mjs" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${name}</name><desc>${desc}</desc></metadata>
   <trk><name>${name}</name><trkseg>
 ${trkpts}

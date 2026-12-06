@@ -13,7 +13,7 @@ export function PairingView({ pairing }: { pairing: Pairing }) {
       <div className="qr">
         <div dangerouslySetInnerHTML={{ __html: svg }} />
         <div>
-          <p>W aplikacji Kotwica na telefonie wybierz <b>Ustawienia → Połącz z opiekunem</b> i zeskanuj kod.</p>
+          <p>W aplikacji Wracamy na telefonie wybierz <b>Ustawienia → Połącz z opiekunem</b> i zeskanuj kod.</p>
           <p>Telefon musi być w tej samej sieci Wi-Fi co ten komputer.</p>
           <p>
             Adres: <code>{pairing.url}</code>

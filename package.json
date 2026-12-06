@@ -2,7 +2,7 @@
   "name": "kotwica",
   "private": true,
   "version": "0.1.0",
-  "description": "Kotwica — lokalny asystent pamięci dla osób z chorobą Alzheimera",
+  "description": "Wracamy — lokalny asystent pamięci dla osób z chorobą Alzheimera",
   "type": "module",
   "workspaces": [
     "packages/*",

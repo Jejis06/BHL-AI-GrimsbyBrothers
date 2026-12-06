@@ -6,7 +6,7 @@ Wklej całość agentowi osoby A (Mobile).
 Przeczytaj CLAUDE.md, docs/SPEC.md i ten prompt. Jesteś Osobą A (Mobile), pracujesz TYLKO w apps/mobile. Zrób `git checkout main && git pull`, potem `npm install` z roota.
 
 ## Co się zmieniło (pivot, uzgodnione w zespole)
-Kotwica pomaga w blackoucie po obu stronach: pacjent bezpiecznie wraca do domu, a opiekunka wie, gdzie go szukać. Wszystko lokalnie, dane są wrażliwe. Gemini usuwamy z projektu całkowicie.
+Wracamy pomaga w blackoucie po obu stronach: pacjent bezpiecznie wraca do domu, a opiekunka wie, gdzie go szukać. Wszystko lokalnie, dane są wrażliwe. Gemini usuwamy z projektu całkowicie.
 
 Na telefonie działa 4 agentów. Logika jest już w @kotwica/core (PR #15, czyste funkcje z testami). Ty robisz UI i adaptery:
 - Strażnik: jak dziś (A3/A4).

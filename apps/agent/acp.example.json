@@ -1,6 +1,6 @@
 {
   "agent_servers": {
-    "Kotwica": {
+    "Wracamy": {
       "command": "/opt/homebrew/bin/node",
       "args": [
         "/ABSOLUTNA/SCIEZKA/DO/REPO/node_modules/tsx/dist/cli.mjs",

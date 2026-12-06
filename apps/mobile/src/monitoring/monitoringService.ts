@@ -258,7 +258,7 @@ function locationTaskOptions(cardText: string): Location.LocationTaskOptions {
     pausesUpdatesAutomatically: false,
     activityType: Location.LocationActivityType.Fitness,
     // Android: usługa pierwszoplanowa ze stałym powiadomieniem = „stała karta bieżącego zadania”.
-    foregroundService: { notificationTitle: "Kotwica", notificationBody: cardText, killServiceOnDestroy: false },
+    foregroundService: { notificationTitle: "Wracamy", notificationBody: cardText, killServiceOnDestroy: false },
   };
 }
 

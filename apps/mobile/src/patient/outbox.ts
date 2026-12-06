@@ -56,7 +56,7 @@ export function useOutbox(): OutboxItem[] {
 
 /** Domyślna treść SMS-a — tylko fakty z profilu (imię, nazwisko). */
 export function defaultMessage(profile: Profile): string {
-  return `${profile.identity.firstName} ${profile.identity.lastName} prosi o kontakt (wiadomość z Kotwicy).`;
+  return `${profile.identity.firstName} ${profile.identity.lastName} prosi o kontakt (wiadomość z aplikacji Wracamy).`;
 }
 
 /** Dodaje wpis do kolejki (jeden oczekujący na kontakt i rodzaj — drabina może powtórzyć efekt). */

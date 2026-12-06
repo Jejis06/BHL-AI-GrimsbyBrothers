@@ -114,7 +114,7 @@ ${stopSvg}
   <line x1="0" y1="32" x2="60" y2="32" stroke="#C26A12" stroke-width="7"/><text x="72" y="38">Nawigator prowadzi offline</text>
   <line x1="0" y1="64" x2="60" y2="64" stroke="#2F5D2F" stroke-width="5" stroke-dasharray="4 10"/><text x="72" y="70">razem do domu</text>
 </g>
-<text x="${W - 40}" y="${H - 40}" text-anchor="end" font-size="14" fill="#5B3A1A">© OpenStreetMap contributors (ODbL) · Kotwica</text>
+<text x="${W - 40}" y="${H - 40}" text-anchor="end" font-size="14" fill="#5B3A1A">© OpenStreetMap contributors (ODbL) · Wracamy</text>
 `;
 const svg = `${openTag}\n${base}${overlay}</svg>`;
 // wersja „czysta”: ulice, trasa, krzyżyk skarbu, róża wiatrów i atrybucja — bez napisów i przystanków (do animacji w prezentacji)
@@ -122,7 +122,7 @@ const clean = `${openTag}\n${base}<g transform="translate(${W - 150},150)">
   <circle r="80" fill="none" stroke="#5B3A1A" stroke-width="2"/>
   <path d="M0 -90 L14 0 L0 90 L-14 0 Z" fill="#5B3A1A"/><path d="M-90 0 L0 14 L90 0 L0 -14 Z" fill="#8C6A3F"/>
   <text y="-98" text-anchor="middle" font-size="26" font-weight="700" fill="#3B240F">N</text>
-</g>\n<text x="${W - 40}" y="${H - 40}" text-anchor="end" font-size="14" fill="#5B3A1A">© OpenStreetMap contributors (ODbL) · Kotwica</text>\n</svg>`;
+</g>\n<text x="${W - 40}" y="${H - 40}" text-anchor="end" font-size="14" fill="#5B3A1A">© OpenStreetMap contributors (ODbL) · Wracamy</text>\n</svg>`;
 
 
 mkdirSync(`${root}docs/pitch`, { recursive: true });

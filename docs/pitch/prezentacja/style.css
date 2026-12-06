@@ -1,4 +1,4 @@
-/* Kotwica — prezentacja „mapa skarbów”. Scena 1600×900 skalowana do okna. */
+/* Wracamy — prezentacja „mapa skarbów”. Scena 1600×900 skalowana do okna. */
 @property --fx { syntax: "<length>"; inherits: true; initial-value: 800px; }
 @property --fy { syntax: "<length>"; inherits: true; initial-value: 450px; }
 @property --lr { syntax: "<length>"; inherits: true; initial-value: 260px; }

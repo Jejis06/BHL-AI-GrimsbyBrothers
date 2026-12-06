@@ -113,7 +113,7 @@ export function draftSms(input: DraftSmsInput): SmsDraft {
   const { profile, contact, now, location, nearestStreet, intent, patientWords } = input;
   const who = profile.identity.firstName;
   const consent = contact.shareLocation === true;
-  const parts: string[] = [`Kotwica: ${who} potrzebuje pomocy (${localTime(now)}).`];
+  const parts: string[] = [`Wracamy: ${who} potrzebuje pomocy (${localTime(now)}).`];
   if (intent && STATE_TEXT[intent]) parts.push(`${who} ${STATE_TEXT[intent]}.`);
   if (patientWords?.trim()) parts.push(`Mówi: „${patientWords.trim().slice(0, 120)}”.`);
   const source = [`profile.contacts[${contact.id}]`, "profile.identity"];

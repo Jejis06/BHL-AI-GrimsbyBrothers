@@ -70,9 +70,9 @@ Ostatnie polecenie testuje ścieżkę „Odrzuć”.
 
 ## 3. JetBrains Air
 
-1. Skopiuj wpis z [acp.example.json](acp.example.json) do `~/.jetbrains/acp.json` (macOS: `/Users/<user>/.jetbrains/acp.json`). Jeśli plik już istnieje, **dopisz** klucz `"Kotwica"` do istniejącego `agent_servers`, nie nadpisuj całego pliku. W Air ten sam plik otworzysz tak: chevron przy widżecie agenta → **Manage Agents** → **Edit acp.json**.
+1. Skopiuj wpis z [acp.example.json](acp.example.json) do `~/.jetbrains/acp.json` (macOS: `/Users/<user>/.jetbrains/acp.json`). Jeśli plik już istnieje, **dopisz** klucz `"Wracamy"` do istniejącego `agent_servers`, nie nadpisuj całego pliku. W Air ten sam plik otworzysz tak: chevron przy widżecie agenta → **Manage Agents** → **Edit acp.json**.
 2. Podmień `/ABSOLUTNA/SCIEZKA/DO/REPO` na ścieżkę do repo, a `command` na wynik `which node`. IDE uruchamia proces bez PATH z shella, więc ścieżki muszą być absolutne.
-3. Zrestartuj IDE. Wybierz **Kotwica** w widżecie agenta i zacznij sesję.
+3. Zrestartuj IDE. Wybierz **Wracamy** w widżecie agenta i zacznij sesję.
 4. Przykładowe pytania:
    - „Jakie zadania ma pan Jan jutro?” — w czacie widać wywołania narzędzi (`get_today_plan`) i odpowiedź ze źródłami.
    - „Dodaj wizytę u dr Nowak w czwartek 10:00 w przychodni” — Air pokazuje prośbę o zgodę z opisem zadania. „Zapisz” zapisuje zadanie w `data/profiles/jan-kowalski.json`.

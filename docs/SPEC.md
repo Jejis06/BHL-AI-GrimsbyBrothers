@@ -1,8 +1,8 @@
-# SPEC — „Kotwica”: lokalny asystent pamięci dla osób z chorobą Alzheimera
+# SPEC — „Wracamy”: lokalny asystent pamięci dla osób z chorobą Alzheimera
 
 > **Aktualizacja 6.12 (pivot):** Gemini usunięty (wszystko lokalnie, [ADR 0001](adr/0001-wszystko-lokalnie.md)). Tryb kryzysowy to 6 agentów na 2 urządzeniach: [ARCHITECTURE.md §0](ARCHITECTURE.md). Poniżej oryginalna specyfikacja z początku hackathonu; miejsca o Gemini są historyczne.
 
-> Nazwa robocza: **Kotwica**. Zmieńcie ją w jednym miejscu (`packages/core/src/brand.ts`), jeśli wymyślicie lepszą.
+> Nazwa: **Wracamy** (dawniej robocza „Kotwica”). Nazwa dla użytkownika jest w `packages/core/src/brand.ts`; identyfikatory techniczne (`@kotwica/*`, `KOTWICA_*`, bundle id, `"app":"kotwica"` w QR) zostają.
 > Hackathon BEST Hacking League — zadanie AI „Lokalni agenci: Modele Odporne na Kryzys”.
 > Okno pracy: 5.12.2026 12:00 → 6.12.2026 12:00. Prezentacja mailem do **6.12 11:45**.
 
@@ -12,7 +12,7 @@
 
 Osoba z chorobą Alzheimera w trakcie „blackoutu pamięci” nie wie, kim jest, po co wyszła z domu ani dokąd idzie. Podczas **kryzysu infrastruktury** (brak prądu, sieci komórkowej, internetu, chmurowych API) sytuacja jest najgroźniejsza: opiekun nieosiągalny, aplikacje chmurowe martwe, otoczenie zmienione.
 
-**Kotwica** to aplikacja mobilna z **lokalnym LLM na telefonie**, która:
+**Wracamy** to aplikacja mobilna z **lokalnym LLM na telefonie**, która:
 - zna pacjenta (tożsamość, adres, bliscy, miejsca, nawyki, zadania) z ustrukturyzowanego profilu,
 - odpowiada na pytania „kim jestem / po co wyszedłem / dokąd idę / jak wrócić”,
 - **sama się odzywa**, gdy pacjent jest w nietypowym miejscu lub czasie („Czy pamięta Pan, dokąd Pan idzie?”),
