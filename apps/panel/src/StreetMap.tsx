@@ -14,6 +14,8 @@ export interface MapPin {
   r?: number;
   /** Tekst w środku (np. „1”). */
   badge?: string;
+  /** Styl pinezki: dom (domek), znane miejsce, nowe miejsce. Bez tego — zwykła kropka w kolorze `color`. */
+  kind?: "home" | "known" | "new";
 }
 
 export interface MapLine {
@@ -73,11 +75,11 @@ export function StreetMap({ pins, lines = [], height = 560, focus }: { pins: Map
   const { x, y } = view;
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="map" role="img" aria-label="Mapa okolicy z miejscami pacjenta">
-      <rect width={width} height={height} fill="#F3EFE4" />
-      <path d={streets[3]} stroke="#E2DACB" strokeWidth={1} fill="none" />
-      <path d={streets[2]} stroke="#D8CFBD" strokeWidth={1} strokeDasharray="3 2" fill="none" />
-      <path d={streets[1]} stroke="#FFFFFF" strokeWidth={3.5} fill="none" strokeLinecap="round" />
-      <path d={streets[0]} stroke="#F7E1B5" strokeWidth={6} fill="none" strokeLinecap="round" />
+      <rect width={width} height={height} fill="#EFEEE9" />
+      <path d={streets[3]} stroke="#E3E1DA" strokeWidth={1} fill="none" />
+      <path d={streets[2]} stroke="#DAD7CE" strokeWidth={1} strokeDasharray="3 2" fill="none" />
+      <path d={streets[1]} stroke="#FFFFFF" strokeWidth={4} fill="none" strokeLinecap="round" />
+      <path d={streets[0]} stroke="#FFFFFF" strokeWidth={8} fill="none" strokeLinecap="round" />
       {lines.map((l, i) => (
         <polyline
           key={i}
@@ -93,19 +95,29 @@ export function StreetMap({ pins, lines = [], height = 560, focus }: { pins: Map
       ))}
       {pins.map((p) => (
         <g key={p.id}>
-          <circle cx={x(p.lng)} cy={y(p.lat)} r={p.r ?? 8} fill={p.color} stroke="#14213D" strokeWidth={1.5} opacity={0.92} />
+          {p.kind === "home" ? (
+            <g transform={`translate(${x(p.lng)} ${y(p.lat)})`}>
+              <circle r={17} fill="#FFFFFF" opacity={0.9} />
+              <circle r={13} fill="#1F4D3A" />
+              <path d="M-6 0 0 -5.5 6 0M-4.2 -1.2V5.5H4.2V-1.2" stroke="#fff" strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+          ) : p.kind ? (
+            <circle cx={x(p.lng)} cy={y(p.lat)} r={(p.r ?? 6) + 1} fill={p.color} stroke="#FFFFFF" strokeWidth={3} />
+          ) : (
+            <circle cx={x(p.lng)} cy={y(p.lat)} r={p.r ?? 8} fill={p.color} stroke="#14281F" strokeWidth={1.5} opacity={0.92} />
+          )}
           {p.badge && (
-            <text x={x(p.lng)} y={y(p.lat) + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill="#14213D">
+            <text x={x(p.lng)} y={y(p.lat) + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill="#14281F">
               {p.badge}
             </text>
           )}
-          <text x={x(p.lng) + (p.r ?? 8) + 4} y={y(p.lat) + 4} fontSize={13} fill="#14213D" stroke="#F3EFE4" strokeWidth={3} paintOrder="stroke">
+          <text x={x(p.lng) + (p.kind === "home" ? 20 : (p.r ?? 8) + 5)} y={y(p.lat) + 4} fontSize={13} fontWeight={600} fill="#14281F" stroke="#EFEEE9" strokeWidth={4} paintOrder="stroke">
             {p.label}
           </text>
         </g>
       ))}
-      <text x={width - 8} y={height - 8} textAnchor="end" fontSize={11} fill="#6B7280">
-        © OpenStreetMap contributors (ODbL)
+      <text x={width - 10} y={height - 10} textAnchor="end" fontSize={12} fill="#5B6A62" stroke="#EFEEE9" strokeWidth={4} paintOrder="stroke">
+        Mapa schematyczna · © OpenStreetMap contributors
       </text>
     </svg>
   );

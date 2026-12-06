@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Profile } from "@kotwica/core";
 import type { SearchResult, SyncApi } from "./api";
 import { StreetMap, type MapPin } from "./StreetMap";
 
-export function SearchView({ api, profile }: { api: SyncApi; profile: Profile }) {
+export function SearchView({ api, profile, autoRun = false }: { api: SyncApi; profile: Profile; autoRun?: boolean }) {
   const [r, setR] = useState<SearchResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -18,11 +18,14 @@ export function SearchView({ api, profile }: { api: SyncApi; profile: Profile })
       setBusy(false);
     }
   };
+  useEffect(() => {
+    if (autoRun) void run();
+  }, [autoRun]); // eslint-disable-line react-hooks/exhaustive-deps
   const home = profile.places.find((p) => p.kind === "home");
   const pins: MapPin[] = r
     ? [
-        ...(home ? [{ id: "home", lat: home.lat, lng: home.lng, label: "Dom", color: "#2F6FDE", r: 7 }] : []),
-        ...r.ranked.map((x, i) => ({ id: x.id, lat: x.lat, lng: x.lng, label: `${x.label} — ${Math.round(x.probability * 100)}%`, color: i === 0 ? "#D9480F" : "#F2A541", r: 9 + 18 * x.probability, badge: String(i + 1) })),
+        ...(home ? [{ id: "home", lat: home.lat, lng: home.lng, label: "Dom", color: "#1F4D3A", kind: "home" as const }] : []),
+        ...r.ranked.map((x, i) => ({ id: x.id, lat: x.lat, lng: x.lng, label: `${x.label} — ${Math.round(x.probability * 100)}%`, color: i === 0 ? "#C4532F" : "#E9A07F", r: 9 + 18 * x.probability, badge: String(i + 1) })),
       ]
     : [];
   return (
@@ -37,7 +40,7 @@ export function SearchView({ api, profile }: { api: SyncApi; profile: Profile })
         <>
           <section>
             <div className="split">
-              <StreetMap pins={pins} lines={r.lastKnown && home ? [{ points: [home, r.lastKnown], color: "#6B7280", width: 1.5, dashed: true }] : []} />
+              <StreetMap pins={pins} lines={r.lastKnown && home ? [{ points: [home, r.lastKnown], color: "#5B6A62", width: 1.5, dashed: true }] : []} />
               <div className="side">
                 <h3>Od czego zacząć</h3>
                 <ol className="ranked">
