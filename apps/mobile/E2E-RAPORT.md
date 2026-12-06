@@ -84,3 +84,29 @@ Symulator iPhone 16 Pro, `xcrun simctl io … recordVideo`. **Bez dźwięku**, b
 Folder `recordings/` jest wykluczony lokalnie (`.git/info/exclude`), poza gitem.
 
 Ujęcia: poranny check-in z planem dnia → trasa GPX → alarm T2 „Panie Janie, czy pamięta Pan, dokąd Pan idzie?” → „nie wiem, boje sie” → Tłumacz („Rozumiem. Co robimy?”, „Zadzwoń do: Anna” na górze) → telefon → SMS z ulicą, odległością od domu i linkiem → brak sieci („Brak zasięgu — wszystko działa w telefonie”) → „Idę do Ewy” → Nawigator 1756 m (6 ms) → „Jest Pan na miejscu: … domofon numer 12”.
+
+---
+
+# Weryfikacja poprawek B1–B7 (#37, #38) — 6.12, 08:40–08:55
+
+Środowisko jak wyżej: nowy build (`expo prebuild --clean` + `run:ios`, nazwa aplikacji „Wracamy”), czysty stan aplikacji, `npm run demo` (token `wracamy-demo-0612`). Typecheck OK, testy 169/169.
+
+| # | Punkt | Wynik |
+|---|---|---|
+| 1 | Nazwa pod ikoną „Wracamy”; nagłówek Start „Wracamy” z ikoną domu; „Porozmawiaj z asystentem” mieści się w całości | OK |
+| 2 | Parowanie tokenem `wracamy-demo-0612` → sync OK; restart `npm run demo` → sync bez ponownego parowania (bez 401) | OK. Jednorazowo trzeba było sparować telefon na nowo, bo w telefonie był stary, losowy token sprzed B6 |
+| 3 | T2 → „nie wiem, boję się” → SMS do Anny: „Wracamy: Jan potrzebuje pomocy… Jest przy ul. Antoniego Malczewskiego. Dom: około 570 metrów, kierunek północ. Położenie: link OSM”, bez ręcznego ustawiania zgody | OK |
+| 4 | Nawigator do Ewy: strzałka zgodna z trasą od startu; trasa z parku ma 5 poleceń ze skrętami (wcześniej jedno „Idź chodnikiem, 1415 m”) | OK |
+| 5 | Powiadomienia (zadanie, alarm, check-in) mają tytuł „Wracamy” (`notifications.ts`); w `apps/mobile` nie ma już widocznego „Kotwica” | OK |
+| 6 | „jutro o 12 apteka” → TAK → sync. Panel bez F5 po ok. 5 s pokazuje „profil v2”, a „Plan na jutro” pokazuje „12:00 Apteka — dodane przez tatę” | OK |
+| 7 | Bez F5 „Zatwierdź i nazwij” → serwer v3: zadanie taty jest, Anna ma `shareLocation: true`, „Ławka przy kawiarni” dodana. Telefon po sync ma v3 z nowym miejscem | OK |
+| 8 | Edytor profilu w trakcie edycji, w tym czasie `POST /tasks` (v4) → „Zapisz profil” odmawia z komunikatem; „Cofnij zmiany” wczytuje v4 z nowym zadaniem | OK |
+| 9 | Dziennik od najnowszych; odpowiedzi z trybu kryzysowego jako „„…” → Tłumacz” | OK |
+| 10 | Tytuł karty „Wracamy — panel opiekuna”, logo „wracamy.”, stopka „Wracamy · spokojnie, jesteśmy blisko.”, „RAZEM W DRODZE DO DOMU” | OK |
+
+Poprawki w `apps/mobile`: nie były potrzebne.
+
+Uwagi (bez zmian przed demo):
+- **Zegar po trasie GPX.** Po odtworzeniu trasy aplikacja żyje w czasie trasy (pon. 7.12), więc „jutro” znaczy 8.12. Panel pokazuje plan na 7.12, więc takie zadanie nie trafi do „Plan na jutro”. Na demo: przed dodawaniem zadania kliknij w „Monitoring i symulacja” dowolny punkt (np. „Dom”), co przywraca czas rzeczywisty. Ewentualnie dodaj zadanie przed trasą.
+- Ikona aplikacji to wciąż domyślna ikona Expo (kosmetyka).
+- `POST /tasks` wymaga `createdAt` w każdym zadaniu; telefon je wysyła.
