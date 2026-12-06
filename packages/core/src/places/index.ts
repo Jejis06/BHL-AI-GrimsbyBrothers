@@ -10,6 +10,7 @@
 import type { LocationSample, Place, Profile } from "../schema";
 import { haversineM, type LatLng } from "../geo";
 import { diffMinutes, isoDayOfWeek, localDate } from "../time";
+import { plPlural } from "../text";
 
 export interface StayPoint {
   lat: number;
@@ -125,7 +126,7 @@ export function suggestPlaces(learned: readonly LearnedPlace[]): Place[] {
     .filter((l) => !l.matchedPlaceId)
     .map((l) => ({
       id: l.id,
-      name: `Częste miejsce (${l.visits} wizyt)`,
+      name: `Częste miejsce (${plPlural(l.visits, "wizyta", "wizyty", "wizyt")})`,
       kind: "other" as const,
       address: "",
       lat: l.lat,

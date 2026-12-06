@@ -64,3 +64,31 @@ describe("strażnik liczb Tropiciela", async () => {
     void events;
   });
 });
+
+describe("poprawki z próby generalnej", async () => {
+  const { directCaregiverAnswer, plPlural, prefetchCaregiverTool, lastKnownLabel, renderPoliceReport, buildPoliceReport } = await import("../src");
+  const events = raw.trim().split("\n").map((l) => JSON.parse(l));
+  it("odmiana: 1 wizyta, 4 wizyty, 5 wizyt, 12 wizyt, 22 wizyty", () => {
+    expect([1, 4, 5, 12, 22].map((n) => plPlural(n, "wizyta", "wizyty", "wizyt"))).toEqual(["1 wizyta", "4 wizyty", "5 wizyt", "12 wizyt", "22 wizyty"]);
+  });
+  it("„gdzie lubi bywać” → częste miejsca (nie „gdzie jest”), odpowiedź od razu z kodu", () => {
+    expect(prefetchCaregiverTool("Gdzie tata lubi bywać?")).toBe("czeste_miejsca");
+    expect(prefetchCaregiverTool("Gdzie może być tata?")).toBe("gdzie_jest");
+    const a = directCaregiverAnswer({ profile, events }, "Gdzie tata lubi bywać?", "2026-12-06T10:40:00+01:00")!;
+    expect(a.say).toContain("Park Dreszera — 12 wizyt");
+    expect(a.say).toContain("nowe miejsce");
+  });
+  it("raport dla policji w całości, z datą ostatniej pozycji", () => {
+    const a = directCaregiverAnswer({ profile, events }, "Przygotuj raport dla policji", "2026-12-06T10:40:00+01:00")!;
+    expect(a.say).toContain("Kontakt z rodziną");
+    expect(a.say).toContain("2026-12-05 22:00");
+    expect(lastKnownLabel("2026-12-05T22:00:00+01:00", "2026-12-06T10:40:00+01:00")).toBe("wczoraj 22:00");
+    void renderPoliceReport; void buildPoliceReport;
+  });
+  it("ostatnia pozycja w domu dopisana do „Dom”, bez osobnej pinezki", () => {
+    const r = rankLikelyLocations({ profile, now: "2026-12-06T10:40:00+01:00", lastKnown: samples.at(-1)!, learned: learnPlaces(samples, profile) });
+    expect(r.some((x) => x.id === "last_known")).toBe(false);
+    expect(r.find((x) => x.id === "home")!.reasons.join()).toContain("wczoraj 22:00");
+    expect(r[0]!.placeId).toBe("church");
+  });
+});

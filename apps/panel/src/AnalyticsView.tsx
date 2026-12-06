@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Profile } from "@kotwica/core";
+import { plPlural, type Profile } from "@kotwica/core";
 import type { Analytics, SyncApi } from "./api";
 import { StreetMap, type MapPin } from "./StreetMap";
 
@@ -8,6 +8,7 @@ const KIND_COLOR: Record<string, string> = { home: "#2F6FDE", clinic: "#2E9E6B",
 export function AnalyticsView({ api, profile, onProfile }: { api: SyncApi; profile: Profile; onProfile: (p: Profile) => Promise<void> }) {
   const [a, setA] = useState<Analytics | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => {
     api.analytics().then(setA).catch((e: Error) => setErr(e.message));
   }, [api, profile.version]);
@@ -19,15 +20,14 @@ export function AnalyticsView({ api, profile, onProfile }: { api: SyncApi; profi
     ...profile.places.map((p) => ({ id: p.id, lat: p.lat, lng: p.lng, label: p.name, color: KIND_COLOR[p.kind] ?? "#888", r: 7 })),
     ...a.learned
       .filter((l) => !l.matchedPlaceId)
-      .map((l) => ({ id: l.id, lat: l.lat, lng: l.lng, label: `Nowe miejsce? (${l.visits} wizyt)`, color: "#F2A541", r: 6 + 10 * Math.sqrt(l.totalMinutes / maxH) })),
+      .map((l) => ({ id: l.id, lat: l.lat, lng: l.lng, label: `Nowe miejsce? (${plPlural(l.visits, "wizyta", "wizyty", "wizyt")})`, color: "#F2A541", r: 6 + 10 * Math.sqrt(l.totalMinutes / maxH) })),
   ];
   const maxAway = Math.max(...a.days.map((d) => d.minutesAway), 60);
   const fresh = a.learned.filter((l) => !l.matchedPlaceId);
 
-  const confirm = async (id: string) => {
+  const confirm = async (id: string, name: string) => {
     const l = a.learned.find((x) => x.id === id)!;
-    const name = window.prompt("Nazwa miejsca (np. „Ławka przy kawiarni”):", "Ławka przy kawiarni");
-    if (!name) return;
+    if (!name.trim()) return;
     await onProfile({
       ...profile,
       places: [...profile.places, { id: `pl_${Date.now().toString(36)}`, name, kind: "other", address: "", lat: l.lat, lng: l.lng, radiusM: l.radiusM, description: "Miejsce wykryte z historii i zatwierdzone przez opiekuna.", source: "learned", confirmed: true }],
@@ -56,8 +56,10 @@ export function AnalyticsView({ api, profile, onProfile }: { api: SyncApi; profi
             </table>
             {fresh.map((l) => (
               <p key={l.id} className="hint">
-                Wykryto nowe miejsce ({l.visits} wizyt, zwykle ok. {l.hours.indexOf(Math.max(...l.hours))}:00).{" "}
-                <button className="small" onClick={() => confirm(l.id)}>Zatwierdź i nazwij</button>
+                Wykryto nowe miejsce ({plPlural(l.visits, "wizyta", "wizyty", "wizyt")}, zwykle ok. {l.hours.indexOf(Math.max(...l.hours))}:00).
+                <br />
+                <input value={names[l.id] ?? "Ławka przy kawiarni"} onChange={(e) => setNames({ ...names, [l.id]: e.target.value })} aria-label="Nazwa miejsca" />{" "}
+                <button className="small" onClick={() => confirm(l.id, names[l.id] ?? "Ławka przy kawiarni")}>Zatwierdź i nazwij</button>
                 <br />
                 <span className="muted">Dopiero po zatwierdzeniu Nawigator może tam prowadzić.</span>
               </p>
