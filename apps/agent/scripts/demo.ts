@@ -4,6 +4,7 @@
  *   npm run demo                                  # „teraz” = niedziela 6.12, 10:40 (pan Jan powinien być na mszy)
  *   npm run demo -- 2026-12-06T11:45:00+01:00     # inny moment dnia
  *
+ * Token parowania jest stały (KOTWICA_TOKEN, domyślnie „wracamy-demo-0612”), więc restart nie rozparowuje telefonu.
  * Robi: świeży stan demo (data/state/demo, poza gitem; profil + 14 dni historii), serwer synchronizacji z ustalonym
  * „teraz”, panel opiekunki (Vite) i rozgrzanie Bielika w Ollamie, żeby pierwsza odpowiedź na scenie nie czekała
  * na wczytanie modelu. Ctrl+C zamyka wszystko.
@@ -17,6 +18,8 @@ const root = fileURLToPath(new URL("../../../", import.meta.url));
 const now = process.argv[2] ?? "2026-12-06T10:40:00+01:00";
 const stateDir = `${root}data/state/demo`;
 const port = process.env.KOTWICA_PORT ?? "8787";
+// stały token demo: telefon sparowany raz zostaje sparowany po każdym restarcie `npm run demo` (sieć lokalna, dane fikcyjne)
+const token = process.env.KOTWICA_TOKEN ?? "wracamy-demo-0612";
 const children: ChildProcess[] = [];
 const log = (s: string) => console.error(`[demo] ${s}`);
 
@@ -34,7 +37,7 @@ const run = (name: string, cmd: string, args: string[], env: Record<string, stri
   return p;
 };
 
-run("serwer", "npm", ["run", "agent:serve"], { KOTWICA_STATE_DIR: stateDir, KOTWICA_NOW: now, KOTWICA_PORT: port });
+run("serwer", "npm", ["run", "agent:serve"], { KOTWICA_STATE_DIR: stateDir, KOTWICA_NOW: now, KOTWICA_PORT: port, KOTWICA_TOKEN: token });
 run("panel", "npm", ["run", "panel"]);
 
 // czekamy na serwer, potem rozgrzewamy model (pierwsze wczytanie Bielika trwa kilka–kilkanaście sekund)

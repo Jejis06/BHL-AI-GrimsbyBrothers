@@ -26,7 +26,7 @@ Każdy endpoint poza `/health` i `/pairing` wymaga nagłówka `Authorization: Be
 | PUT | `/profile` | `Profile` (panel) | zapisany `Profile`, `version` = max(przysłana, obecna) + 1 |
 | GET | `/events` | `?since=<ISO>&type=<typ>` (można powtarzać `type`) | `{ events: Event[] }` |
 | POST | `/events` | `{ events: Event[] }` | `{ added: number }` — dopisane po `id`, duplikaty pomijane |
-| POST | `/tasks` | `{ tasks: Task[] }` | `{ added, updated, rejected, profileVersion }` |
+| POST | `/tasks` | `{ tasks: Task[] }` | `{ added: string[], updated: string[], rejected: {id, reason}[], profileVersion }` (listy id, nie liczby) |
 
 Błędy: `{ error, details? }` ze statusem `400` (zły JSON / schemat zod), `401`, `404`, `413` (ciało > 2 MB), `500`.
 

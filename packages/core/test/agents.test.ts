@@ -88,7 +88,7 @@ describe("Łącznik", () => {
   });
   it("SMS: położenie tylko za zgodą", () => {
     const loc = { ...offset("home", -800), ts: iso("10:00") };
-    const noConsent = draftSms({ profile, contact: profile.contacts[0]!, now: iso("10:00"), location: loc, intent: "lost", patientWords: "nie wiem gdzie jestem" });
+    const noConsent = draftSms({ profile, contact: { ...profile.contacts[0]!, shareLocation: false }, now: iso("10:00"), location: loc, intent: "lost", patientWords: "nie wiem gdzie jestem" });
     expect(noConsent.includesLocation).toBe(false);
     expect(noConsent.body).toContain("nie wie, gdzie jest");
     expect(noConsent.body).not.toContain("openstreetmap");
