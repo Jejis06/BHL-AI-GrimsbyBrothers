@@ -5,17 +5,31 @@ import { nowIso } from "../clock";
 import { useAppState } from "../store/appStore";
 import { say } from "../tts";
 import { pc, type PatientStyles } from "./style";
+import { Icon, type IconName } from "./icons";
 
-export function BigButton(props: { s: PatientStyles; title: string; onPress: () => void; secondary?: boolean; color?: string; disabled?: boolean }) {
+export function BigButton(props: {
+  s: PatientStyles;
+  title: string;
+  onPress: () => void;
+  secondary?: boolean;
+  color?: string;
+  disabled?: boolean;
+  icon?: IconName;
+  /** „sand” = ciepły przycisk pomocy (Pomóż mi, karta ICE). */
+  tone?: "sand" | "mint";
+}) {
   const { s } = props;
+  const tone = props.tone === "sand" ? { bg: pc.sand, fg: pc.sandText } : props.tone === "mint" ? { bg: pc.mint, fg: pc.primary } : null;
+  const fg = tone?.fg ?? (props.secondary ? pc.text : pc.primaryText);
   return (
     <Pressable
       accessibilityRole="button"
       onPress={props.onPress}
       disabled={props.disabled}
-      style={[s.bigButton, props.secondary && s.bigButtonSecondary, props.color ? { backgroundColor: props.color } : null, { flexGrow: 1, opacity: props.disabled ? 0.5 : 1 }]}
+      style={[s.bigButton, props.secondary && s.bigButtonSecondary, props.color ? { backgroundColor: props.color } : null, tone ? { backgroundColor: tone.bg } : null, { flexGrow: 1, opacity: props.disabled ? 0.5 : 1 }]}
     >
-      <Text style={[s.bigButtonText, props.secondary && s.bigButtonTextSecondary]}>{props.title}</Text>
+      {props.icon && <Icon name={props.icon} color={fg} size={Math.round(s.bigButtonText.fontSize * 1.25)} />}
+      <Text style={[s.bigButtonText, { color: fg, flexShrink: 1 }]}>{props.title}</Text>
     </Pressable>
   );
 }

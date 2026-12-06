@@ -7,11 +7,12 @@ import { nowIso } from "../clock";
 import { appendEvents, useAppState } from "../store/appStore";
 import { useMonitoring } from "../monitoring/locationStore";
 import { patientStyles, pc } from "../patient/style";
+import { Icon } from "../patient/icons";
 import { say, stopSpeaking } from "../tts";
 import { backToCrisis, closeCrisis, useCrisis } from "./crisisStore";
 import { getStreetGraph } from "./streetGraph";
 
-const ROUTE_COLOR = "#F2A541";
+const ROUTE_COLOR = "#1F4D3A";
 const HEADING_STEP_DEG = 5;
 
 /**
@@ -140,24 +141,28 @@ export function NavigatorScreen() {
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
       <View style={[s.row, { justifyContent: "space-between", alignItems: "center" }]}>
-        <Text style={[s.sub, { flex: 1 }]}>Idziemy: {place.name}</Text>
-        <Pressable accessibilityRole="button" onPress={() => (stopSpeaking(), closeCrisis())} style={{ padding: 8 }}>
-          <Text style={s.sub}>Zamknij ✕</Text>
+        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Icon name="pin" size={20} color={pc.primary} />
+          <Text style={[s.sub, { flex: 1, fontWeight: "700", color: pc.text }]}>Idziemy: {place.name}</Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Zamknij" onPress={() => (stopSpeaking(), closeCrisis())} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 20, backgroundColor: pc.mint }}>
+          <Icon name="close" size={18} color={pc.primary} />
+          <Text style={[s.sub, { color: pc.primary, fontWeight: "700" }]}>Zamknij</Text>
         </Pressable>
       </View>
 
       {!here && <Text style={s.greeting}>Szukam, gdzie jesteśmy…</Text>}
 
       {progress?.arrived ? (
-        <View style={[s.answer, { borderColor: ROUTE_COLOR, borderWidth: 3 }]}>
-          <Text style={s.greeting}>
+        <View style={[s.answer, { backgroundColor: pc.mint }]}>
+          <Text style={s.hero}>
             Jest {honorific(profile)} na miejscu: {place.name}.
           </Text>
           {!!place.description && <Text style={s.answerText}>{place.description}</Text>}
         </View>
       ) : (
         progress && (
-          <View style={[s.row, { alignItems: "center", gap: 16 }]}>
+          <View style={[s.row, { alignItems: "center", gap: 16, backgroundColor: pc.surface, borderRadius: 18, borderWidth: 1.5, borderColor: pc.border, padding: 14 }]}>
             <ArrowSvg rotation={arrow} size={96} />
             <View style={{ flex: 1 }}>
               <Text style={[s.greeting, { fontSize: s.greeting.fontSize * 0.95 }]}>{progress.step.instruction}</Text>
@@ -186,7 +191,8 @@ function BackButtons({ s }: { s: ReturnType<typeof patientStyles> }) {
   return (
     <View style={[s.row, { marginTop: 8 }]}>
       <Pressable accessibilityRole="button" onPress={() => (stopSpeaking(), backToCrisis())} style={[s.bigButton, s.bigButtonSecondary, { flex: 1 }]}>
-        <Text style={[s.bigButtonText, s.bigButtonTextSecondary]}>← Inna pomoc</Text>
+        <Icon name="back" size={24} color={pc.text} />
+        <Text style={[s.bigButtonText, s.bigButtonTextSecondary]}>Inna pomoc</Text>
       </Pressable>
     </View>
   );
@@ -251,13 +257,13 @@ function RouteMap(props: { graph: StreetGraph | null; route: Route; here: LatLng
   const [hx, hy] = view.proj(here.lat, here.lng);
   const [tx, ty] = view.proj(target.lat, target.lng);
   return (
-    <View style={{ width, height, backgroundColor: "#f4f1ea", borderRadius: 16, overflow: "hidden", borderWidth: 2, borderColor: "#ddd" }}>
+    <View style={{ width, height, backgroundColor: "#EFEBE0", borderRadius: 18, overflow: "hidden", borderWidth: 1.5, borderColor: pc.border }}>
       <Svg width={width} height={height}>
         {!!view.streets && <PathD d={view.streets} />}
         <Polyline points={routePts} fill="none" stroke={ROUTE_COLOR} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
         <G>
-          <Line x1={tx} y1={ty} x2={tx} y2={ty - 26} stroke="#b3261e" strokeWidth={4} />
-          <Circle cx={tx} cy={ty - 30} r={10} fill="#b3261e" stroke="#fff" strokeWidth={3} />
+          <Line x1={tx} y1={ty} x2={tx} y2={ty - 26} stroke="#A33A2B" strokeWidth={4} />
+          <Circle cx={tx} cy={ty - 30} r={10} fill="#A33A2B" stroke="#fff" strokeWidth={3} />
         </G>
         <Circle cx={hx} cy={hy} r={16} fill="rgba(27,94,191,0.18)" />
         <Circle cx={hx} cy={hy} r={9} fill={pc.primary} stroke="#fff" strokeWidth={3} />
@@ -267,5 +273,5 @@ function RouteMap(props: { graph: StreetGraph | null; route: Route; here: LatLng
 }
 
 function PathD({ d }: { d: string }) {
-  return <Path d={d} stroke="#c9c3b6" strokeWidth={2} fill="none" />;
+  return <Path d={d} stroke="#FFFFFF" strokeWidth={3.5} strokeLinecap="round" fill="none" />;
 }

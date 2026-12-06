@@ -10,6 +10,7 @@ import { HomeScreen } from "./src/screens/HomeScreen";
 import { ChatScreen } from "./src/screens/ChatScreen";
 import { SettingsScreen } from "./src/screens/SettingsScreen";
 import { pc } from "./src/patient/style";
+import { Icon, type IconName } from "./src/patient/icons";
 import { AlarmPanel, useAlarmActive } from "./src/decision/AlarmPanel";
 import { getEscalation, initEscalation, processEscalation, startEscalationTicker } from "./src/decision/escalationService";
 import { nowIso } from "./src/clock";
@@ -27,10 +28,10 @@ import { KIND_CHECKIN, onNotificationTap } from "./src/monitoring/notifications"
 
 type Tab = "home" | "chat" | "settings";
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: "home", label: "Start" },
-  { id: "chat", label: "Rozmowa" },
-  { id: "settings", label: "Ustawienia" },
+const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: "home", label: "Start", icon: "home" },
+  { id: "chat", label: "Rozmowa", icon: "chat" },
+  { id: "settings", label: "Ustawienia", icon: "settings" },
 ];
 
 export default function App() {
@@ -112,6 +113,7 @@ export default function App() {
             onPress={() => go(t.id)}
             style={[styles.tab, tab === t.id && styles.tabActive]}
           >
+            <Icon name={t.icon} size={18} color={tab === t.id ? pc.primary : pc.muted} />
             <Text style={[styles.tabText, tab === t.id && styles.tabTextActive]}>{t.label}</Text>
           </Pressable>
         ))}
@@ -123,9 +125,9 @@ export default function App() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: pc.bg },
-  tabs: { flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, borderTopWidth: 1, borderTopColor: "#d0d6df" },
-  tab: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: "#e4e8ef", alignItems: "center" },
-  tabActive: { backgroundColor: pc.primary },
-  tabText: { fontSize: 17, color: pc.text, fontWeight: "700" },
-  tabTextActive: { color: "#fff" },
+  tabs: { flexDirection: "row", gap: 6, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 2, borderTopWidth: 1, borderTopColor: pc.line, backgroundColor: pc.bg },
+  tab: { flex: 1, paddingVertical: 8, borderRadius: 12, alignItems: "center", flexDirection: "row", justifyContent: "center", gap: 6 },
+  tabActive: { backgroundColor: pc.mint },
+  tabText: { fontSize: 15, color: pc.muted, fontWeight: "600" },
+  tabTextActive: { color: pc.primary, fontWeight: "800" },
 });

@@ -42,8 +42,8 @@ export function OutboxBanner(props: { s: PatientStyles }) {
             Sieć wróciła. {i.kind === "call" ? `Można już zadzwonić do: ${name(i)}.` : `Czeka wiadomość do: ${name(i)}.`}
           </Text>
           <View style={{ gap: 10 }}>
-            <BigButton s={s} title="✉️ Wyślij SMS" color={pc.yes} onPress={() => void send(i, "sms")} />
-            <BigButton s={s} title="📞 Zadzwoń" onPress={() => void send(i, "tel")} />
+            <BigButton s={s} title="Wyślij SMS" icon="message" color={pc.yes} onPress={() => void send(i, "sms")} />
+            <BigButton s={s} title="Zadzwoń" icon="phone" onPress={() => void send(i, "tel")} />
           </View>
         </View>
       ))}
