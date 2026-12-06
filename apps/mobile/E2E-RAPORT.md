@@ -62,6 +62,8 @@
 
 **B5. `docs/sync-api.md`: `POST /tasks` zwraca listy id (`added: []`), a dokument mówi o liczbach.** Telefon obsługuje oba formaty.
 
+**B6. `npm run demo` przy każdym starcie losuje nowy token**, bo czyści `data/state/demo`, a tam jest `token.txt`. Sparowany telefon dostaje wtedy 401, dopóki nie sparujesz go ponownie. Propozycja: stały `KOTWICA_TOKEN` w `apps/agent/scripts/demo.ts`.
+
 ## Przed demo (telefon)
 
 1. Wyczyść stan aplikacji (stary alarm L4 z nocy wraca po starcie):
@@ -69,7 +71,8 @@
    D=$(xcrun simctl get_app_container booted com.grimsbybrothers.kotwica data); rm -f "$D/Documents/state/"{escalation,events,monitoring,outbox}.json
    ```
 2. Model Tłumacza: `mmlw-e5-small-q8_0.gguf` do `Documents/models/`. W Ustawieniach → Model w telefonie powinno być: „mmlw-e5-small (polski) · Stan: ready”.
-3. Monitoring i symulacja → `t2-zla-strona` → Odtwórz. Alarm włącza się po ~25 s (T2 po 10 min czasu trasy) i jeszcze ≤ 6 s czeka na model.
+3. Po `npm run demo` sparuj telefon ponownie, bo token jest nowy: Ustawienia → Rozłącz → wklej treść QR z panelu. Profil z testu (zgoda Anny, „Ławka przy kawiarni”, zadanie „Wizyta w aptece”) usuniesz przez `rm …/profile.json` albo „Przywróć profil startowy”.
+4. Monitoring i symulacja → `t2-zla-strona` → Odtwórz. Alarm włącza się po ~25 s (T2 po 10 min czasu trasy) i jeszcze ≤ 6 s czeka na model.
 
 ## Nagranie
 
