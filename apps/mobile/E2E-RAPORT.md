@@ -78,7 +78,7 @@
 
 Symulator iPhone 16 Pro, `xcrun simctl io … recordVideo`. **Bez dźwięku**, bo `simctl` nie nagrywa audio. Głos aplikacji trzeba pokazać na żywo albo nagrać ekran telefonu z Centrum sterowania.
 
-- `recordings/kotwica-demo-przystanki-3-6-2x.mp4`: **92 s, przyspieszone 2×, ~1 MB**, do pokazania.
+- `apps/mobile/demo/kotwica-demo-przystanki-3-6-2x.mp4` (w repo): **92 s, przyspieszone 2×, ~1 MB**, do pokazania.
 - `recordings/kotwica-demo-przystanki-3-6.mp4`: 192 s, oryginał, 21 MB.
 
 Folder `recordings/` jest wykluczony lokalnie (`.git/info/exclude`), poza gitem.
