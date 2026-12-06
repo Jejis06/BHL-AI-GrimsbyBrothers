@@ -134,6 +134,13 @@ describe("Nawigator", () => {
     expect(routeProgress(r, { lat: lat0 + dLat, lng: lng0 + 0.003 }).offRoute).toBe(true);
     expect(routeProgress(r, { lat: lat0 + 2 * dLat, lng: lng0 }).arrived).toBe(true);
   });
+  it("strzałka patrzy ok. 25 m do przodu, nie na węzeł tuż obok", () => {
+    // węzeł 2 m na wschód od pacjenta, trasa dalej idzie na północ
+    const pts = [{ lat: lat0, lng: lng0 }, { lat: lat0 + 0.00001, lng: lng0 + 0.00003 }, { lat: lat0 + 0.002, lng: lng0 }];
+    const r = { points: pts, distanceM: 222, etaMin: 5, steps: [{ instruction: "Idź", distanceM: 222, fromIndex: 0 }], mode: "graph" as const };
+    const p = routeProgress(r, { lat: lat0, lng: lng0 + 0.00001 });
+    expect(p.direction).toBe("północ");
+  });
 });
 
 describe("Wykrywanie miejsc", () => {
