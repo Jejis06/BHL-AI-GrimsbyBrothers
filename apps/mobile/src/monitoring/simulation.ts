@@ -3,6 +3,7 @@ import { nowIso, setSimulatedNow } from "../clock";
 import { getMonitoring, setMonitoring } from "./locationStore";
 import { evaluateNow, handleSample } from "./monitoringService";
 import { SIM_ROUTES, type SimRoute } from "./routes.generated";
+import { getEscalation } from "../decision/escalationService";
 
 /**
  * DEV: symulowana lokalizacja do testów w symulatorze i do demo (A3 p. 6).
@@ -32,7 +33,11 @@ export function startRoute(route: SimRoute, speed = 30): void {
     const ts = toLocalIso(new Date(p[2]));
     setSimulatedNow(ts);
     await handleSample({ lat: p[0], lng: p[1], accuracyM: 8, ts }, "sim");
-    setMonitoring({ sim: { route: route.id, index: i + 1, total: route.points.length, running: i + 1 < route.points.length } });
+    // Alarm na ekranie = „pacjent przystaje”: dalsze odtwarzanie 30× przewijałoby zegar o minuty na sekundę
+    // i drabina sama eskalowałaby „brakiem odpowiedzi”, zanim ktokolwiek zdąży odpowiedzieć. Dalej zegar idzie 1×.
+    const paused = getEscalation().state.level > 0;
+    setMonitoring({ sim: { route: route.id, index: i + 1, total: route.points.length, running: !paused && i + 1 < route.points.length } });
+    if (paused) return;
     const next = route.points[i + 1];
     if (next) timer = setTimeout(() => void step(i + 1), Math.max(200, (next[2] - p[2]) / speed));
   };

@@ -15,6 +15,7 @@
 | 6 | Nawigator do Ewy: ulice, polecenie, strzałka, metry/minuty, przeliczenie, „na miejscu” | OK: 1050 m, liczenie 3 ms. Po zejściu z trasy przeliczona (1415 m, 1 ms). Na miejscu: „Jest Pan na miejscu: Mieszkanie Ewy. Kamienica z czerwonej cegły, domofon numer 12, w bramie stoi rower.” Zdarzenia `route_started` i `route_arrived` są. **Naprawione**: strzałka wskazywała północny wschód, a trasa szła na północ (patrz błąd B3) | bbf6ed1 |
 | 7 | Karta ICE: dane, leki, alergia, grupa krwi, „Zadzwoń”, „Przeczytaj na głos” | OK, ze źródłami | — |
 | 8a | „Pamiętam” → wyciszenie | OK: L1 → L0, snooze 30 min | — |
+| 2b | Po alarmie trasa GPX leciała dalej w tempie 30×, więc „3 min bez odpowiedzi” mijały w 6 s i drabina sama szła na L2 | **naprawione**: odtwarzanie trasy staje, gdy pojawia się alarm (pacjent przystaje), a dalej zegar idzie 1× | (ten PR) |
 | 8b | Brak odpowiedzi → drabina do karty ICE | OK (potwierdzone nocą na tym symulatorze: T4 → L4 `show_ice_card`). **Naprawione**: po końcu trasy GPX zegar symulacji stawał w miejscu, więc drabina nie mogła już przejść dalej | 7ce1501 |
 
 ## Krok 2: telefon + laptop
@@ -61,6 +62,8 @@
 
 **B5. `docs/sync-api.md`: `POST /tasks` zwraca listy id (`added: []`), a dokument mówi o liczbach.** Telefon obsługuje oba formaty.
 
+**B6. `npm run demo` przy każdym starcie losuje nowy token**, bo czyści `data/state/demo`, a tam jest `token.txt`. Sparowany telefon dostaje wtedy 401, dopóki nie sparujesz go ponownie. Propozycja: stały `KOTWICA_TOKEN` w `apps/agent/scripts/demo.ts`.
+
 ## Przed demo (telefon)
 
 1. Wyczyść stan aplikacji (stary alarm L4 z nocy wraca po starcie):
@@ -68,8 +71,16 @@
    D=$(xcrun simctl get_app_container booted com.grimsbybrothers.kotwica data); rm -f "$D/Documents/state/"{escalation,events,monitoring,outbox}.json
    ```
 2. Model Tłumacza: `mmlw-e5-small-q8_0.gguf` do `Documents/models/`. W Ustawieniach → Model w telefonie powinno być: „mmlw-e5-small (polski) · Stan: ready”.
-3. Monitoring i symulacja → `t2-zla-strona` → Odtwórz. Alarm włącza się po ~25 s (T2 po 10 min czasu trasy) i jeszcze ≤ 6 s czeka na model.
+3. Po `npm run demo` sparuj telefon ponownie, bo token jest nowy: Ustawienia → Rozłącz → wklej treść QR z panelu. Profil z testu (zgoda Anny, „Ławka przy kawiarni”, zadanie „Wizyta w aptece”) usuniesz przez `rm …/profile.json` albo „Przywróć profil startowy”.
+4. Monitoring i symulacja → `t2-zla-strona` → Odtwórz. Alarm włącza się po ~25 s (T2 po 10 min czasu trasy) i jeszcze ≤ 6 s czeka na model.
 
 ## Nagranie
 
-Patrz sekcja „Nagranie” w opisie PR / wiadomości do zespołu.
+Symulator iPhone 16 Pro, `xcrun simctl io … recordVideo`. **Bez dźwięku**, bo `simctl` nie nagrywa audio. Głos aplikacji trzeba pokazać na żywo albo nagrać ekran telefonu z Centrum sterowania.
+
+- `recordings/kotwica-demo-przystanki-3-6-2x.mp4`: **92 s, przyspieszone 2×, ~1 MB**, do pokazania.
+- `recordings/kotwica-demo-przystanki-3-6.mp4`: 192 s, oryginał, 21 MB.
+
+Folder `recordings/` jest wykluczony lokalnie (`.git/info/exclude`), poza gitem.
+
+Ujęcia: poranny check-in z planem dnia → trasa GPX → alarm T2 „Panie Janie, czy pamięta Pan, dokąd Pan idzie?” → „nie wiem, boje sie” → Tłumacz („Rozumiem. Co robimy?”, „Zadzwoń do: Anna” na górze) → telefon → SMS z ulicą, odległością od domu i linkiem → brak sieci („Brak zasięgu — wszystko działa w telefonie”) → „Idę do Ewy” → Nawigator 1756 m (6 ms) → „Jest Pan na miejscu: … domofon numer 12”.
