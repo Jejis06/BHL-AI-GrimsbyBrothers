@@ -11,7 +11,7 @@ const KIND_ICON: Record<string, IconName> = { home: "home", park: "leaf", church
  * Pulpit opiekuna: stan synchronizacji, mapa miejsc (lub wczorajsza trasa), ulubione miejsca, czas poza domem,
  * wnioski z historii i plan na jutro. Wszystkie liczby z /analytics (kod liczy, nie model), każda sekcja ze źródłem.
  */
-export function DashboardView({ api, profile, onProfile, onMissing, onTomorrow }: { api: SyncApi; profile: Profile; onProfile: (p: Profile) => Promise<void>; onMissing: () => void; onTomorrow: () => void }) {
+export function DashboardView({ api, profile, onProfile, onMissing, onTomorrow }: { api: SyncApi; profile: Profile; onProfile: (change: (fresh: Profile) => Profile) => Promise<void>; onMissing: () => void; onTomorrow: () => void }) {
   const [a, setA] = useState<Analytics | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [mapMode, setMapMode] = useState<"places" | "yesterday">("places");
@@ -50,10 +50,10 @@ export function DashboardView({ api, profile, onProfile, onMissing, onTomorrow }
     const l = a!.learned.find((x) => x.id === id)!;
     const name = (naming[id] ?? "").trim();
     if (!name) return setNaming({ ...naming, [id]: naming[id] ?? "" });
-    await onProfile({
-      ...profile,
-      places: [...profile.places, { id: `pl_${Date.now().toString(36)}`, name, kind: "other", address: "", lat: l.lat, lng: l.lng, radiusM: l.radiusM, description: "Miejsce wykryte z historii i zatwierdzone przez opiekuna.", source: "learned", confirmed: true }],
-    });
+    await onProfile((fresh) => ({
+      ...fresh,
+      places: [...fresh.places, { id: `pl_${Date.now().toString(36)}`, name, kind: "other", address: "", lat: l.lat, lng: l.lng, radiusM: l.radiusM, description: "Miejsce wykryte z historii i zatwierdzone przez opiekuna.", source: "learned", confirmed: true }],
+    }));
   }
 
   return (

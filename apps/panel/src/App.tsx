@@ -43,6 +43,34 @@ export function App() {
     void connect();
   }, [connect]);
 
+  // Telefon synchronizuje w tle (zadania taty, zgody), więc profil odświeżamy co 5 s — razem z dziennikiem.
+  useEffect(() => {
+    if (!pairing) return;
+    const t = setInterval(() => {
+      api
+        .profile()
+        .then((p) => setProfile((cur) => (cur && cur.version === p.version ? cur : p)))
+        .catch(() => undefined);
+    }, 5000);
+    return () => clearInterval(t);
+  }, [api, pairing]);
+
+  /** Zmiana na najświeższym profilu z serwera — zapis z panelu nigdy nie nadpisze tego, co przyszło z telefonu. */
+  const updateProfile = async (change: (fresh: Profile) => Profile) => {
+    const fresh = await api.profile();
+    setProfile(await api.saveProfile(change(fresh)));
+  };
+
+  /** Edytor wysyła cały profil: jeśli w międzyczasie telefon coś zmienił, nie zapisujemy starej wersji. */
+  const saveEdited = async (p: Profile) => {
+    const fresh = await api.profile();
+    if (fresh.version !== p.version) {
+      setProfile(fresh);
+      throw new Error(`Profil zmienił się w międzyczasie (telefon zsynchronizował, wersja ${fresh.version}). Nic nie nadpisałem. Kliknij „Cofnij zmiany”, żeby wczytać nową wersję, i wprowadź zmianę jeszcze raz.`);
+    }
+    setProfile(await api.saveProfile(p));
+  };
+
   const me = profile ? caregiverOf(profile) : null;
   const father = profile && honorific(profile) === "Pani" ? "mamy" : "taty";
   const startSearch = () => {
@@ -127,11 +155,11 @@ export function App() {
               </button>
             </section>
           )}
-          {tab === "dashboard" && profile && <DashboardView api={api} profile={profile} onProfile={async (p) => setProfile(await api.saveProfile(p))} onMissing={startSearch} onTomorrow={() => setTab("tomorrow")} />}
+          {tab === "dashboard" && profile && <DashboardView api={api} profile={profile} onProfile={updateProfile} onMissing={startSearch} onTomorrow={() => setTab("tomorrow")} />}
           {tab === "search" && profile && <SearchView key={searchKey} api={api} profile={profile} autoRun={searchKey > 0} />}
           {tab === "chat" && pairing && <ChatView api={api} />}
           {tab === "tomorrow" && profile && <TomorrowView api={api} profile={profile} />}
-          {tab === "profile" && profile && <ProfileEditor profile={profile} onSave={async (p) => setProfile(await api.saveProfile(p))} />}
+          {tab === "profile" && profile && <ProfileEditor profile={profile} onSave={saveEdited} />}
           {tab === "log" && pairing && <EventLog api={api} />}
           {tab === "pairing" && pairing && <PairingView pairing={pairing} />}
           <div className="footer-note">
