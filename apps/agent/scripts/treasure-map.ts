@@ -80,8 +80,8 @@ const stopSvg = stops
 
 const hx = x(home.lng);
 const hy = y(home.lat);
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Georgia, 'Times New Roman', serif" role="img" aria-label="Mapa skarbów pana Jana: prawdziwe ulice Mokotowa, trasa dnia kryzysu i 9 przystanków">
-<defs>
+const openTag = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Georgia, 'Times New Roman', serif" role="img" aria-label="Mapa skarbów pana Jana: prawdziwe ulice Mokotowa, trasa dnia kryzysu i 9 przystanków">`;
+const base = `<defs>
   <radialGradient id="parch" cx="50%" cy="50%" r="75%">
     <stop offset="0%" stop-color="#F6E7C6"/><stop offset="70%" stop-color="#EAD3A2"/><stop offset="100%" stop-color="#C9A56A"/>
   </radialGradient>
@@ -99,7 +99,8 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" wid
 <g transform="translate(${hx},${hy})">
   <path d="M-26 -26 L26 26 M26 -26 L-26 26" stroke="#8B1E1E" stroke-width="10" stroke-linecap="round"/>
 </g>
-<text x="${hx - 60}" y="${hy - 60}" text-anchor="end" font-size="26" font-weight="700" fill="#8B1E1E" stroke="#F6E7C6" stroke-width="5" paint-order="stroke">SKARB: DOM</text>
+`;
+const overlay = `<text x="${hx - 60}" y="${hy - 60}" text-anchor="end" font-size="26" font-weight="700" fill="#8B1E1E" stroke="#F6E7C6" stroke-width="5" paint-order="stroke">SKARB: DOM</text>
 ${stopSvg}
 <g transform="translate(${W - 150},150)">
   <circle r="80" fill="none" stroke="#5B3A1A" stroke-width="2"/>
@@ -114,8 +115,37 @@ ${stopSvg}
   <line x1="0" y1="64" x2="60" y2="64" stroke="#2F5D2F" stroke-width="5" stroke-dasharray="4 10"/><text x="72" y="70">razem do domu</text>
 </g>
 <text x="${W - 40}" y="${H - 40}" text-anchor="end" font-size="14" fill="#5B3A1A">© OpenStreetMap contributors (ODbL) · Kotwica</text>
-</svg>`;
+`;
+const svg = `${openTag}\n${base}${overlay}</svg>`;
+// wersja „czysta”: ulice, trasa, krzyżyk skarbu, róża wiatrów i atrybucja — bez napisów i przystanków (do animacji w prezentacji)
+const clean = `${openTag}\n${base}<g transform="translate(${W - 150},150)">
+  <circle r="80" fill="none" stroke="#5B3A1A" stroke-width="2"/>
+  <path d="M0 -90 L14 0 L0 90 L-14 0 Z" fill="#5B3A1A"/><path d="M-90 0 L0 14 L90 0 L0 -14 Z" fill="#8C6A3F"/>
+  <text y="-98" text-anchor="middle" font-size="26" font-weight="700" fill="#3B240F">N</text>
+</g>\n<text x="${W - 40}" y="${H - 40}" text-anchor="end" font-size="14" fill="#5B3A1A">© OpenStreetMap contributors (ODbL) · Kotwica</text>\n</svg>`;
+
 
 mkdirSync(`${root}docs/pitch`, { recursive: true });
 writeFileSync(`${root}docs/pitch/mapa-skarbow.svg`, svg);
+writeFileSync(`${root}docs/pitch/mapa-mokotow-czysta.svg`, clean);
+// pozycje przystanków w procentach obrazka (do nakładania animowanych punktów w prezentacji)
+const pct = (v: number, of: number) => Math.round((v / of) * 1000) / 10;
+writeFileSync(
+  `${root}docs/pitch/przystanki.json`,
+  JSON.stringify(
+    {
+      image: { width: W, height: H, files: ["mapa-mokotow-czysta.png", "mapa-skarbow.png"] },
+      treasure: { label: "Skarb: dom", xPct: pct(hx, W), yPct: pct(hy, H) },
+      stops: stops.map((st) => ({ n: st.n, title: st.title, subtitle: st.sub, xPct: pct(x(st.at.lng), W), yPct: pct(y(st.at.lat), H) })),
+      routes: {
+        lost: { color: "#8B1E1E", desc: "pan Jan się gubi", points: [...leg1, ...leg2].filter((_, i) => i % 3 === 0).map((p) => [pct(x(p.lng), W), pct(y(p.lat), H)]) },
+        navigator: { color: "#C26A12", desc: "Nawigator prowadzi offline do Ewy", points: toEwa.points.filter((_, i) => i % 3 === 0).map((p) => [pct(x(p.lng), W), pct(y(p.lat), H)]) },
+        home: { color: "#2F5D2F", desc: "razem do domu", points: back.points.filter((_, i) => i % 3 === 0).map((p) => [pct(x(p.lng), W), pct(y(p.lat), H)]) },
+      },
+      attribution: "© OpenStreetMap contributors (ODbL)",
+    },
+    null,
+    1,
+  ),
+);
 console.error(`mapa: docs/pitch/mapa-skarbow.svg (${Math.round(svg.length / 1024)} KB), trasa do Ewy ${toEwa.distanceM} m`);
