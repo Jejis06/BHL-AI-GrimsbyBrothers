@@ -6,17 +6,22 @@ import { toLocalIso } from "@kotwica/core";
  * działały jak w scenariuszu demo (SPEC §14). Jedno miejsce prawdy dla „teraz”.
  */
 
-let simulated: string | null = null;
+/** Przesunięcie symulowanego zegara względem czasu urządzenia (ms) albo null = czas rzeczywisty. */
+let offsetMs: number | null = null;
 
 export function nowIso(): string {
-  return simulated ?? toLocalIso(new Date());
+  return toLocalIso(new Date(Date.now() + (offsetMs ?? 0)));
 }
 
-/** Ustawia symulowany czas (ISO z offsetem) albo null = czas rzeczywisty. */
+/**
+ * Ustawia symulowany czas (ISO z offsetem) albo null = czas rzeczywisty.
+ * Między punktami trasy i po jej końcu zegar płynie dalej od ostatniego punktu (tempo 1×),
+ * żeby limity drabiny („brak odpowiedzi w X min”) działały także po zakończeniu trasy GPX.
+ */
 export function setSimulatedNow(iso: string | null): void {
-  simulated = iso;
+  offsetMs = iso === null ? null : Date.parse(iso) - Date.now();
 }
 
 export function isSimulatedClock(): boolean {
-  return simulated !== null;
+  return offsetMs !== null;
 }

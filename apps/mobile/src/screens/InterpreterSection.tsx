@@ -3,9 +3,8 @@ import { Alert, Text, TextInput, View } from "react-native";
 import { classifyIntent, type IntentResult } from "@kotwica/core";
 import { Button, ProgressBar } from "../components";
 import { colors, mb, ui } from "../ui";
-import { EMBEDDING_MODELS } from "../llm/models";
 import { deleteModel, downloadModel, isDownloaded } from "../llm/modelStore";
-import { getClassifier, noteClassifyLatency, releaseEmbedding, startEmbedding, useEmbeddingStatus } from "../llm/embeddingProvider";
+import { getClassifier, noteClassifyLatency, preferredEmbeddingModel, releaseEmbedding, startEmbedding, useEmbeddingStatus } from "../llm/embeddingProvider";
 import { useAppState } from "../store/appStore";
 
 const SAMPLES = ["nie wiem gdzie jestem", "boje sie", "chce do domu", "zadzwon do corki", "ide do ewy", "wszystko dobrze, ide do apteki"];
@@ -19,7 +18,7 @@ export function InterpreterSection() {
   const [res, setRes] = useState<IntentResult | null>(null);
   const [, refresh] = useState(0);
   const abort = useRef<AbortController | null>(null);
-  const spec = EMBEDDING_MODELS[0]!;
+  const spec = emb.status === "ready" ? emb.model : preferredEmbeddingModel();
   const have = isDownloaded(spec);
 
   async function download() {
@@ -60,7 +59,7 @@ export function InterpreterSection() {
         {emb.error && <Text style={[ui.muted, { color: colors.err }]}>{emb.error}</Text>}
         {dl && <ProgressBar value={(dl.written / dl.total) * 100} />}
         <View style={ui.row}>
-          {!have && !dl && <Button title="Pobierz" onPress={download} />}
+          {!have && !dl && spec.url !== "" && <Button title="Pobierz" onPress={download} />}
           {dl && <Button title="Anuluj" secondary onPress={() => abort.current?.abort()} />}
           {have && emb.status !== "ready" && <Button title="Wczytaj" onPress={() => void startEmbedding(spec)} disabled={emb.status === "loading"} />}
           {have && (

@@ -73,6 +73,20 @@ export const DEFAULT_MODEL_ID = "bielik-1.5b-q8";
  */
 export const EMBEDDING_MODELS: ModelSpec[] = [
   {
+    id: "mmlw-e5-small-q8",
+    label: "mmlw-e5-small (polski) · Q8_0",
+    repo: "sdadas/mmlw-e5-small",
+    fileName: "mmlw-e5-small-q8_0.gguf",
+    // Brak publicznego GGUF: plik z apps/agent/scripts/convert-embedding-model.sh, wgrywany ręcznie do Documents/models/.
+    url: "",
+    sizeBytes: 132_440_640,
+    quant: "Q8_0",
+    cpuSafe: true,
+    note: "Tłumacz (polski model). Wgraj plik ręcznie — skrypt konwersji w apps/agent/scripts.",
+    kind: "embedding",
+    pooling: "cls",
+  },
+  {
     id: "e5-small-q8",
     label: "multilingual-e5-small · Q8_0",
     repo: "TwinSunsLLC/multilingual-e5-small-gguf",
@@ -87,7 +101,7 @@ export const EMBEDDING_MODELS: ModelSpec[] = [
   },
 ];
 
-export const DEFAULT_EMBEDDING_MODEL_ID = "e5-small-q8";
+export const DEFAULT_EMBEDDING_MODEL_ID = "mmlw-e5-small-q8";
 
 export function getEmbeddingModel(id?: string | null): ModelSpec {
   return EMBEDDING_MODELS.find((m) => m.id === id) ?? EMBEDDING_MODELS[0]!;

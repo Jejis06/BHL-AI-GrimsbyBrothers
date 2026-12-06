@@ -43,7 +43,14 @@ export function AlarmPanel() {
   async function send(t: string, cls?: PatientAnswerClass) {
     setNote(null);
     setText("");
-    await answer(t, cls ?? classifyAnswerHeuristic(t));
+    const c = cls ?? classifyAnswerHeuristic(t);
+    // Własne słowa, które nie są „pamiętam” / „zmieniłem plan” (np. „nie wiem, boję się”), idą do Tłumacza:
+    // rozpozna intencję i pokaże 2–4 duże przyciski zamiast samej drabiny (docs/DEMO.md, przystanek 3).
+    if (!cls && c !== "remembers" && c !== "changed_plan") {
+      openCrisis("alarm", t);
+      return;
+    }
+    await answer(t, c);
   }
 
   async function yes(action: Action, fromQueue: boolean) {
@@ -60,7 +67,7 @@ export function AlarmPanel() {
   }
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+    <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       {e.busy ? (
         <View style={[s.row, { alignItems: "center" }]}>
           <ActivityIndicator size="large" />

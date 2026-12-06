@@ -1,4 +1,8 @@
 import { registerRootComponent } from 'expo';
+import { LogBox } from 'react-native';
+
+// Ostrzeżenie z biblioteki (SafeAreaView z RN) — nie dotyczy działania, a zasłania dolny pasek w demo/nagraniu.
+LogBox.ignoreLogs(['SafeAreaView has been deprecated', 'Unable to open the Phone app in the simulator']);
 
 // Zadania w tle (lokalizacja, geofence) muszą być zdefiniowane przed startem aplikacji.
 import './src/monitoring/monitoringService';

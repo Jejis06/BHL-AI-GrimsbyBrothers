@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import * as Device from "expo-device";
 import { initLlama, type LlamaContext } from "llama.rn";
 import { EmbeddingIntentClassifier, INTENT_EXAMPLES, type EmbeddingProvider } from "@kotwica/core";
-import { DEFAULT_EMBEDDING_MODEL_ID, getEmbeddingModel, type ModelSpec } from "./models";
+import { DEFAULT_EMBEDDING_MODEL_ID, EMBEDDING_MODELS, getEmbeddingModel, type ModelSpec } from "./models";
 import { isDownloaded, modelPath } from "./modelStore";
 
 /**
@@ -56,12 +56,21 @@ const set = (patch: Partial<EmbeddingState>) => {
   listeners.forEach((l) => l());
 };
 
+/** Pierwszy model embeddingowy, który jest na dysku (polski mmlw przed wielojęzycznym e5); inaczej domyślny. */
+export function preferredEmbeddingModel(): ModelSpec {
+  try {
+    return EMBEDDING_MODELS.find((m) => isDownloaded(m)) ?? getEmbeddingModel(DEFAULT_EMBEDDING_MODEL_ID);
+  } catch {
+    return getEmbeddingModel(DEFAULT_EMBEDDING_MODEL_ID);
+  }
+}
+
 let ctx: LlamaContext | null = null;
 let classifier: EmbeddingIntentClassifier | null = null;
 let loading: Promise<void> | null = null;
 
 /** Wczytuje model embeddingowy i osadza przykłady intencji (raz). Bezpieczne do wielokrotnego wywołania. */
-export function startEmbedding(spec: ModelSpec = state.model): Promise<void> {
+export function startEmbedding(spec: ModelSpec = preferredEmbeddingModel()): Promise<void> {
   if (classifier?.ready && state.model.id === spec.id) return Promise.resolve();
   if (loading) return loading;
   loading = (async () => {
