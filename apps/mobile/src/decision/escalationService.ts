@@ -30,6 +30,7 @@ import { say } from "../tts";
 import { nowIso } from "../clock";
 import { getLastLocation } from "../monitoring/locationStore";
 import { isContentless, isEcho } from "../llm/quality";
+import { getCrisis } from "../crisis/crisisStore";
 
 /**
  * Drabina eskalacji na telefonie wg docs/DECISION.md: „LLM proponuje, kod decyduje”.
@@ -102,12 +103,16 @@ export async function initEscalation(): Promise<void> {
   });
 }
 
-/** Limit czasu decyzji (docs/DECISION.md, „Zalecane parametry”). Symulator liczy na CPU → długi limit DEV. */
+/**
+ * Limit czasu decyzji (docs/DECISION.md, „Zalecane parametry”).
+ * Symulator liczy na CPU (~27 s na decyzję Bielika 1.5B): ten sam krótki limit co telefon, żeby alarm
+ * nie czekał na model — po limicie wchodzi baza. Dłuższy limit do testów: ręcznie w „Model decyzyjny (test)”.
+ */
 export function decisionTimeoutMs(provider: LLMProvider["id"] | null): number {
   const manual = getAppState().settings.decisionTimeoutMs;
   if (manual) return manual;
   if (provider === "ollama-lan") return 8000;
-  if (!Device.isDevice) return 120_000;
+  if (!Device.isDevice) return 6000;
   const ram = Device.totalMemory ?? 0;
   return ram >= 6 * 1024 ** 3 ? 6000 : 4000;
 }
@@ -259,7 +264,8 @@ const g = globalThis as unknown as { __kotwicaEscalationTicker?: ReturnType<type
 export function startEscalationTicker(): void {
   if (g.__kotwicaEscalationTicker) clearInterval(g.__kotwicaEscalationTicker);
   g.__kotwicaEscalationTicker = setInterval(() => {
-    if (ui.state.level > 0 && !ui.busy && AppState.currentState === "active") {
+    // Pacjent jest w trybie kryzysowym (Tłumacz / Nawigator) = odpowiada; drabina nie eskaluje „brakiem odpowiedzi”.
+    if (ui.state.level > 0 && !ui.busy && AppState.currentState === "active" && !getCrisis().open) {
       void processEscalation({ type: "tick", now: nowIso() });
     }
   }, 30_000);
