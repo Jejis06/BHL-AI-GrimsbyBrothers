@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Kotwica",
+    "name": "Wracamy",
     "slug": "kotwica",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -10,7 +10,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.grimsbybrothers.kotwica",
       "infoPlist": {
-        "NSLocalNetworkUsageDescription": "Kotwica łączy się z komputerem opiekuna w domowej sieci (model językowy i synchronizacja)."
+        "NSLocalNetworkUsageDescription": "Wracamy łączy się z komputerem opiekuna w domowej sieci (model językowy i synchronizacja)."
       }
     },
     "android": {
@@ -46,8 +46,8 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Kotwica sprawdza, czy jest Pan w znanym miejscu i czy idzie Pan do celu. Dzięki temu może pomóc wrócić do domu.",
-          "locationWhenInUsePermission": "Kotwica pokazuje drogę do domu i do celu.",
+          "locationAlwaysAndWhenInUsePermission": "Wracamy sprawdza, czy jest Pan w znanym miejscu i czy idzie Pan do celu. Dzięki temu może pomóc wrócić do domu.",
+          "locationWhenInUsePermission": "Wracamy pokazuje drogę do domu i do celu.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true

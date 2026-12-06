@@ -29,7 +29,7 @@ Notifications.setNotificationHandler({
 export async function showTaskCard(body: string): Promise<void> {
   await Notifications.scheduleNotificationAsync({
     identifier: ID_TASK,
-    content: { title: "Kotwica", body, sound: false, sticky: true, autoDismiss: false, interruptionLevel: "passive", data: { kind: KIND_TASK } },
+    content: { title: "Wracamy", body, sound: false, sticky: true, autoDismiss: false, interruptionLevel: "passive", data: { kind: KIND_TASK } },
     trigger: null,
   });
 }
@@ -48,7 +48,7 @@ export async function requestNotificationPermission(): Promise<boolean> {
 /** Natychmiastowe powiadomienie alarmu (np. z zadania w tle, gdy aplikacja nie jest na ekranie). */
 export async function notifyAlarm(text: string): Promise<void> {
   await Notifications.scheduleNotificationAsync({
-    content: { title: "Kotwica", body: text, sound: true, data: { kind: KIND_ALARM } },
+    content: { title: "Wracamy", body: text, sound: true, data: { kind: KIND_ALARM } },
     trigger: null,
   });
 }
@@ -59,7 +59,7 @@ export async function scheduleMorningCheckIn(hhmm: string, text: string): Promis
   const m = minutesOfDay(hhmm);
   await Notifications.scheduleNotificationAsync({
     identifier: ID_DAILY,
-    content: { title: "Kotwica", body: text, sound: true, data: { kind: KIND_CHECKIN } },
+    content: { title: "Wracamy", body: text, sound: true, data: { kind: KIND_CHECKIN } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: Math.floor(m / 60), minute: m % 60 },
   });
 }
@@ -69,7 +69,7 @@ export async function scheduleCheckInRetry(text: string, minutes = 60): Promise<
   await Notifications.cancelScheduledNotificationAsync(ID_RETRY).catch(() => undefined);
   await Notifications.scheduleNotificationAsync({
     identifier: ID_RETRY,
-    content: { title: "Kotwica", body: text, sound: true, data: { kind: KIND_CHECKIN } },
+    content: { title: "Wracamy", body: text, sound: true, data: { kind: KIND_CHECKIN } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: minutes * 60, repeats: false },
   });
 }

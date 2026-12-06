@@ -1,5 +1,5 @@
 /**
- * Rejestr agentów Kotwicy: 6 agentów, 2 urządzenia, 0 chmury.
+ * Rejestr agentów Wracamy: 6 agentów, 2 urządzenia, 0 chmury.
  * Używany w README/panelu i jako mapa „agent → moduł” dla osób (i agentów) czytających kod.
  */
 export interface AgentSpec {

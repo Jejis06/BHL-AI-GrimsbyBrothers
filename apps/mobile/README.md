@@ -1,4 +1,4 @@
-# apps/mobile — Kotwica (Expo, iOS + Android)
+# apps/mobile — Wracamy (Expo, iOS + Android)
 
 Aplikacja pacjenta. Lokalny LLM przez **llama.rn** (wymaga New Architecture i **development build** — nie działa w Expo Go).
 
@@ -30,8 +30,8 @@ W aplikacji: zakładka **Model** → „Pobierz” (Bielik 1.5B Q8_0) → po pob
 1. Xcode → Settings → Accounts → „+” → Apple ID. Pojawi się zespół **„<Imię> (Personal Team)”**.
 2. iPhone: kabel USB (lub ta sama sieć Wi-Fi po pierwszym sparowaniu), „Zaufaj temu komputerowi”.
    Włącz **Ustawienia → Prywatność i ochrona → Tryb dewelopera** (restart telefonu).
-3. `npx expo prebuild -p ios` w `apps/mobile`, potem `open ios/Kotwica.xcworkspace`.
-4. Target **Kotwica → Signing & Capabilities**: zaznacz *Automatically manage signing*, **Team = Personal Team**.
+3. `npx expo prebuild -p ios` w `apps/mobile`, potem `open ios/Wracamy.xcworkspace`.
+4. Target **Wracamy → Signing & Capabilities**: zaznacz *Automatically manage signing*, **Team = Personal Team**.
    Jeśli Xcode zgłosi zajęty Bundle Identifier, zmień `ios.bundleIdentifier` w `app.json` na unikalny (np. `com.<twoj-login>.kotwica`) i powtórz prebuild.
 5. Wybierz iPhone jako cel i **Run** (⌘R) — albo z terminala: `npx expo run:ios --device`.
 6. Przy pierwszym uruchomieniu: iPhone → **Ustawienia → Ogólne → VPN i urządzenia → Twoje Apple ID → Ufaj**.

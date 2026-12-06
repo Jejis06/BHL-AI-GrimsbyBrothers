@@ -60,7 +60,7 @@ export function DashboardView({ api, profile, onProfile, onMissing, onTomorrow }
     <>
       <div className="hero">
         <div>
-          <p className="eyebrow">TWÓJ BEZPIECZNY PORT</p>
+          <p className="eyebrow">RAZEM W DRODZE DO DOMU</p>
           <h1>Dzień dobry{me ? `, ${vocative(me.firstName)}` : ""}</h1>
           <p>
             {longDate(a.now)} · Zobacz, co słychać u {parentGen}.

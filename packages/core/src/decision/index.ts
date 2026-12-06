@@ -169,7 +169,7 @@ export function buildDecisionPrompt(ctx: DecisionContext): ChatMessage[] {
   const plan = getTodayPlan(env).data.items.filter((i) => i.status !== "done" && i.status !== "cancelled").slice(0, 5);
   const allowed = ["speak", "show_ice_card", "call_contact", "snooze_monitoring", "add_detour"] as const;
 
-  const system = `Jesteś modułem decyzyjnym aplikacji Kotwica, która pomaga osobie z chorobą Alzheimera.
+  const system = `Jesteś modułem decyzyjnym aplikacji Wracamy, która pomaga osobie z chorobą Alzheimera.
 Kod zaproponował poziom alarmu. Możesz go zmienić, ale kod i tak sprawdzi Twoją decyzję.
 Poziomy: ${([0, 1, 2, 3, 4] as const).map((l) => `${l} ${LEVEL_NAMES[l]}`).join("; ")}.
 ZASADY:

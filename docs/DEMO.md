@@ -21,7 +21,7 @@ Komenda czyści stan demo, startuje serwer z „teraz” = niedziela 6.12, 10:40
 
 | Czas | Slajd | Kto | Co robimy / mówimy |
 |---|---|---|---|
-| 0:00–0:35 | 2–4 | narrator | Historia: „Sobota, 8:40, Mokotów…” → nie ma prądu ani sieci → **dwa blackouty naraz**. Podnosimy telefon z ikoną samolotu: „To jest Kotwica. Działa w trybie samolotowym.” |
+| 0:00–0:35 | 2–4 | narrator | Historia: „Sobota, 8:40, Mokotów…” → nie ma prądu ani sieci → **dwa blackouty naraz**. Podnosimy telefon z ikoną samolotu: „To jest Wracamy. Działa w trybie samolotowym.” |
 | 0:35–0:55 | 5 (mapa) | narrator | „Mapa dnia pana Jana — prawdziwe ulice Mokotowa, te same, po których prowadzi aplikacja. Skarb to dom.” Przystanki 1–2 jednym zdaniem: dane taty trafiają do córki tylko w domowym Wi-Fi. |
 | 0:55–1:40 | 6 (Strażnik + Tłumacz) | telefon | **Film / na żywo**: zła trasa → telefon pyta → „nie wiem, boję się” → duże przyciski. Liczba: 56% → 74%, 4 ms, 126 MB. |
 | 1:40–2:05 | 7 (Łącznik) | telefon | Jest zasięg → „Wyślij SMS do Anny” → gotowa wiadomość z ulicą i odległością od domu, jedno dotknięcie. Położenie tylko za zgodą. |
@@ -29,7 +29,7 @@ Komenda czyści stan demo, startuje serwer z „teraz” = niedziela 6.12, 10:40
 | 2:30–3:30 | 9 (Tropiciel + Kronikarz) | „córka” | **Na żywo w panelu:** Pulpit → przycisk **„Tata nie wrócił”** → *Plan poszukiwań taty*: 1) zadzwoń do Ewy (mieszka najbliżej kościoła), 2) ktoś zostaje w domu, 3–5) kościół 34% → bazarek 27% → park 24% trasą po ulicach z opisem, czego szukać, 6) do 12:03, potem 112. Odhaczamy krok, przewijamy do gotowego raportu → Drukuj. Jedno zdanie: „Dane taty nie opuszczają domu.” |
 | 3:30–4:10 | 11 (halucynacje) | narrator | „Mały model kłamie — pokazujemy, jak go łapiemy”: czwartek → poniedziałek, wymyślona godzina, odwołanie zadania, wymyślone procenty. Model rozumie, kod liczy. |
 | 4:10–4:40 | 10, 12 | narrator | Liczby i architektura: 6 agentów, 2 urządzenia, 0 chmury, 162 testy, CI. |
-| 4:40–5:00 | 13 | narrator | Puenta: „Kiedy gaśnie światło — w mieście albo w pamięci — Kotwica trzyma.” |
+| 4:40–5:00 | 13 | narrator | Puenta: „Kiedy gaśnie światło — w mieście albo w pamięci — wracamy do domu. Razem.” |
 
 Jeśli zostanie czas, w zakładce **Asystent** pytamy: „Tata nie wrócił do domu. Gdzie może być?”. Bielik odpowiada tymi samymi liczbami co ranking, w ok. 30 s, więc lepiej pokazać to z nagrania.
 

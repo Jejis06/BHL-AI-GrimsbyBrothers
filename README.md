@@ -1,4 +1,4 @@
-# Kotwica
+# Wracamy
 
 [![CI](https://github.com/Jejis06/BHL-AI-GrimsbyBrothers/actions/workflows/ci.yml/badge.svg)](https://github.com/Jejis06/BHL-AI-GrimsbyBrothers/actions/workflows/ci.yml)
 

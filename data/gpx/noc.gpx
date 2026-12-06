@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Kotwica make-gpx.mjs" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="Wracamy make-gpx.mjs" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>noc</name><desc>Wyjście z domu o 23:30 na wschód. Oczekiwane: T4 (noc), brak reakcji → eskalacja do L4 (karta ICE) przy braku sieci.</desc></metadata>
   <trk><name>noc</name><trkseg>
       <trkpt lat="52.197950" lon="21.012150"><time>2026-12-06T22:30:00.000Z</time></trkpt>

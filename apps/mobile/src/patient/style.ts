@@ -1,7 +1,7 @@
 import { Platform, StyleSheet } from "react-native";
 
 /**
- * Paleta pacjenta „Kotwica”: spokojna (krem, ciemna zieleń, mięta, piasek), wysoki kontrast tekstu
+ * Paleta pacjenta „Wracamy”: spokojna (krem, ciemna zieleń, mięta, piasek), wysoki kontrast tekstu
  * (ciemna zieleń na kremie ≈ 12:1), duże elementy (SPEC §1 p. 4, A2).
  */
 export const pc = {

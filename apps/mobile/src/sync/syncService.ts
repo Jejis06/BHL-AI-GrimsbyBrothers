@@ -54,7 +54,7 @@ export async function pairFromText(text: string): Promise<string | null> {
   // iOS zamienia " na „ ” “ (smart quotes) przy wpisywaniu — wtedy JSON z kodu QR się nie parsuje.
   const normalized = text.trim().replace(/[“”„‟″«»]/g, '"').replace(/[‘’‚‛]/g, "'");
   const info = parsePairingPayload(normalized);
-  if (!info) return "To nie jest kod parowania Kotwicy.";
+  if (!info) return "To nie jest kod parowania aplikacji Wracamy.";
   if (info.apiVersion !== SYNC_API_VERSION) return `Inna wersja API (${info.apiVersion}).`;
   await SecureStore.setItemAsync(PAIR_KEY, JSON.stringify(info));
   pairing = info;

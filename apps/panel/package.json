@@ -2,7 +2,7 @@
   "name": "@kotwica/panel",
   "version": "0.1.0",
   "private": true,
-  "description": "Panel opiekuna Kotwicy (Vite + React): profil, dziennik zdarzeń, parowanie QR",
+  "description": "Panel opiekuna Wracamy (Vite + React): profil, dziennik zdarzeń, parowanie QR",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -101,7 +101,7 @@ export function escalationEffects(s: EscalationState, profile: Profile): Escalat
       ];
     case 3:
       return s.network === "offline"
-        ? [{ type: "queue_message", ...(first ? { contactId: first.id } : {}), text: `${profile.identity.firstName} ${profile.identity.lastName} potrzebuje pomocy (alarm Kotwicy).` }]
+        ? [{ type: "queue_message", ...(first ? { contactId: first.id } : {}), text: `${profile.identity.firstName} ${profile.identity.lastName} potrzebuje pomocy (alarm aplikacji Wracamy).` }]
         : [{ type: "contact_caregiver", ...(first ? { contactId: first.id } : {}) }, { type: "speak", text: texts.contact }];
     case 4:
       return [

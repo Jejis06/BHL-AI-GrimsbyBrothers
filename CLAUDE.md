@@ -1,6 +1,6 @@
 # CLAUDE.md — instrukcje dla agentów AI (Claude Code, Cursor, Antigravity)
 
-Projekt: **Kotwica**, lokalny asystent pamięci dla osób z chorobą Alzheimera. Hackathon, 2 osoby, każda z własnym agentem, praca równoległa na branchach.
+Projekt: **Wracamy** (dawniej robocza nazwa „Kotwica”; identyfikatory techniczne `@kotwica/*`, `KOTWICA_*`, bundle id `com.grimsbybrothers.kotwica`, `"app":"kotwica"` w QR i scheme zostają bez zmian), lokalny asystent pamięci dla osób z chorobą Alzheimera. Hackathon, 2 osoby, każda z własnym agentem, praca równoległa na branchach.
 
 **Zanim cokolwiek zrobisz, przeczytaj `docs/SPEC.md`.** To źródło prawdy. Jeśli zadanie jest sprzeczne ze SPEC, zatrzymaj się i zapytaj.
 
